@@ -409,3 +409,55 @@ select {
 .scroll-x {
   overflow-x: auto;
 }
+
+/* ---------- hand-driven browser sessions ---------- */
+
+.chip {
+  font: inherit;
+  font-size: 12.5px;
+}
+
+.chip:not(:disabled) {
+  cursor: pointer;
+}
+
+.chip:not(:disabled):hover {
+  border-color: var(--accent);
+}
+
+.chip:disabled {
+  cursor: default;
+}
+
+.chip .fix {
+  color: var(--bad);
+  font-weight: 600;
+}
+
+.sessions {
+  margin: 0 12px 12px;
+  display: grid;
+  gap: 8px;
+}
+
+.session {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  background: var(--accent-dim);
+  font-size: 13px;
+}
+
+.session-actions {
+  display: flex;
+  gap: 6px;
+  flex: none;
+}
+
+.session-actions .btn {
+  padding: 6px 12px;
+}

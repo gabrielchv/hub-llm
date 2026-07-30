@@ -319,6 +319,144 @@ export class BrowserPool {
     }
   }
 
+  /**
+   * Open a window for the user to drive by hand — log in, or clear a CAPTCHA — and verify
+   * the outcome once they say they are finished.
+   *
+   * Any other context is closed first: Chrome refuses to open a profile directory twice,
+   * and a half-open headless context holding the same profile is the one way this reliably
+   * fails.
+   *
+   * The window is always headful and never route-blocks: a CAPTCHA is usually an image or
+   * a font, and blocking those is what makes a challenge impossible to solve by hand.
+   */
+  async openInteractive(
+    store: StoreAdapter,
+    opts: {
+      mode: 'login' | 'unblock'
+      /** Where to land. Defaults to the login page or the store's home. */
+      url?: string
+      /** Called once the window is up, so the caller can tell the user it is ready. */
+      onReady?: () => void | Promise<void>
+      /** Polled until it returns true, meaning the user pressed "done". */
+      shouldFinish: () => boolean | Promise<boolean>
+      timeoutMs?: number
+      pollMs?: number
+    },
+  ): Promise<{ ok: boolean; detail: string }> {
+    const timeoutMs = opts.timeoutMs ?? 15 * 60 * 1000
+    const pollMs = opts.pollMs ?? 1_000
+
+    const chromium = await this.loadDriver()
+    await this.closeOpen()
+
+    const userDataDir = join(this.opts.profilesDir, store.id)
+    await mkdir(userDataDir, { recursive: true })
+
+    const context = await chromium.launchPersistentContext(userDataDir, {
+      headless: false,
+      viewport: null,
+      locale: 'pt-BR',
+      timezoneId: 'America/Sao_Paulo',
+      args: [
+        ...CHROME_ARGS.filter((a) => !a.startsWith('--window-size')),
+        '--window-size=1280,900',
+        '--window-position=80,60',
+      ],
+      ...(this.opts.chromePath ? { executablePath: this.opts.chromePath } : {}),
+    })
+
+    try {
+      const page = context.pages()[0] ?? (await context.newPage())
+      const landing =
+        opts.url ?? (opts.mode === 'login' ? (store.loginUrl ?? store.homeUrl) : store.homeUrl)
+      await page.goto(landing, { waitUntil: 'domcontentloaded' }).catch(() => undefined)
+      await opts.onReady?.()
+
+      const deadline = Date.now() + timeoutMs
+      while (Date.now() < deadline) {
+        if (await opts.shouldFinish()) {
+          const verdict = await this.verifyInteractive(context, page, store, opts.mode)
+          await this.jar
+            .save(store.id, await context.cookies().catch(() => []))
+            .catch(() => undefined)
+          return verdict
+        }
+        await new Promise((r) => setTimeout(r, pollMs))
+      }
+
+      // Save whatever session exists even on timeout: the user may have logged in and
+      // simply walked away without confirming.
+      await this.jar.save(store.id, await context.cookies().catch(() => [])).catch(() => undefined)
+      return {
+        ok: false,
+        detail: `tempo esgotado depois de ${Math.round(timeoutMs / 60000)} minutos`,
+      }
+    } finally {
+      await context.close().catch(() => undefined)
+    }
+  }
+
+  /**
+   * Did the hand-driven session actually achieve anything?
+   *
+   * For a login, the store's own logged-in marker is the evidence. For an unblock, the
+   * test is whether a normal search page now loads without a challenge — the honest check,
+   * since a CAPTCHA cleared in one tab does not always clear for the next request.
+   */
+  private async verifyInteractive(
+    context: any,
+    page: any,
+    store: StoreAdapter,
+    mode: 'login' | 'unblock',
+  ): Promise<{ ok: boolean; detail: string }> {
+    const { detectChallenge } = await import('@hub/stores')
+
+    if (mode === 'login') {
+      if (!store.loggedInMarker) {
+        return {
+          ok: true,
+          detail: 'sessão salva (esta loja não declara marcador de login)',
+        }
+      }
+      await page.goto(store.homeUrl, { waitUntil: 'domcontentloaded' }).catch(() => undefined)
+      const found = await page
+        .waitForSelector(store.loggedInMarker, { timeout: 10_000 })
+        .then(() => true)
+        .catch(() => false)
+      return found
+        ? { ok: true, detail: `login confirmado (${store.loggedInMarker} encontrado)` }
+        : {
+            ok: false,
+            detail:
+              `não deu para confirmar o login: ${store.loggedInMarker} não apareceu em ` +
+              `${store.homeUrl}. A sessão foi salva mesmo assim — se você tem certeza de que ` +
+              `logou, o marcador mudou e precisa ser atualizado no adaptador.`,
+          }
+    }
+
+    const probeUrl = store.search({ query: 'tenis', page: 1 })
+    const response = await page
+      .goto(probeUrl, { waitUntil: 'domcontentloaded' })
+      .catch(() => null)
+    const html = await page.content().catch(() => '')
+    const check = detectChallenge({
+      storeId: store.id,
+      query: 'tenis',
+      url: probeUrl,
+      finalUrl: page.url(),
+      status: response?.status() ?? null,
+      transport: 'browser',
+      html,
+      json: null,
+      capturedAt: new Date().toISOString(),
+    })
+
+    return check.blocked
+      ? { ok: false, detail: `ainda bloqueada: ${check.reason} (${check.detail ?? ''})` }
+      : { ok: true, detail: 'a página de busca voltou a carregar normalmente' }
+  }
+
   /** Headful login seeding. Returns once the caller signals completion. */
   async openForLogin(
     store: StoreAdapter,

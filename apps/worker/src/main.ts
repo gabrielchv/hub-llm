@@ -80,7 +80,10 @@ async function drain(
     }
 
     lastStore = job.storeId
-    const heartbeat = setInterval(() => queue.heartbeat(job.id), Math.max(5_000, 30_000))
+    // A hand-driven session takes as long as the person takes; the heartbeat is what stops
+    // the lease expiring and another worker stealing the job mid-CAPTCHA.
+    const heartbeatMs = job.type === 'interactive.session' ? 10_000 : 30_000
+    const heartbeat = setInterval(() => queue.heartbeat(job.id), heartbeatMs)
     heartbeat.unref?.()
 
     try {

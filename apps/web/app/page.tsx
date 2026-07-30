@@ -15,6 +15,8 @@ type Verdict = 'ok' | 'degraded' | 'broken' | 'unknown'
 interface StoreHealth {
   id: string
   label: string
+  /** 'never' means this store is deliberately scraped logged out. */
+  session: string
   verdict: Verdict
   reason: string | null
   detail: string | null
@@ -49,6 +51,15 @@ interface Group {
   offers: Offer[]
 }
 
+interface InteractiveSession {
+  id: number
+  storeId: string
+  mode: 'login' | 'unblock'
+  status: string
+  message: string | null
+  outcome: string | null
+}
+
 interface AgentInfo {
   id: string
   label: string
@@ -60,6 +71,9 @@ interface ChatEntry {
   content: string
   activity?: string[]
 }
+
+const storeLabel = (stores: StoreHealth[], id: string): string =>
+  stores.find((s) => s.id === id)?.label ?? id
 
 const brl = (value: number | null | undefined): string =>
   value === null || value === undefined
@@ -75,6 +89,8 @@ export default function Page() {
   const [storeEvents, setStoreEvents] = useState<Record<string, { verdict: string; reason: string | null; n: number }>>({})
   const [unreadAlerts, setUnreadAlerts] = useState(0)
   const [error, setError] = useState<string | null>(null)
+  const [sessions, setSessions] = useState<InteractiveSession[]>([])
+  const [sessionBusy, setSessionBusy] = useState<string | null>(null)
 
   const [agents, setAgents] = useState<AgentInfo[]>([])
   const [agentId, setAgentId] = useState('search-strategist')
@@ -103,19 +119,72 @@ export default function Page() {
     }
   }, [])
 
+  const loadSessions = useCallback(async () => {
+    try {
+      const res = await fetch('/api/session', { cache: 'no-store' })
+      const body = (await res.json()) as { open: InteractiveSession[] }
+      setSessions(body.open)
+    } catch {
+      /* non-fatal */
+    }
+  }, [])
+
+  /** Ask the worker to open a browser window on the machine's screen. */
+  const openWindow = useCallback(
+    async (storeId: string, mode: 'login' | 'unblock') => {
+      setSessionBusy(storeId)
+      try {
+        const res = await fetch('/api/session', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ storeId, mode }),
+        })
+        const body = (await res.json()) as { error?: string }
+        if (body.error !== undefined) setError(body.error)
+        await loadSessions()
+      } finally {
+        setSessionBusy(null)
+      }
+    },
+    [loadSessions],
+  )
+
+  const answerWindow = useCallback(
+    async (id: number, action: 'finish' | 'cancel') => {
+      await fetch('/api/session', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ id, action }),
+      })
+      await loadSessions()
+      // The verification takes a moment; refresh the strip once it lands.
+      setTimeout(() => {
+        void loadSessions()
+        void loadHealth()
+      }, 4000)
+    },
+    [loadSessions, loadHealth],
+  )
+
   useEffect(() => {
     void loadHealth()
     void loadAlerts()
+    void loadSessions()
     void fetch('/api/chat')
       .then((r) => r.json())
       .then((b: { agents: AgentInfo[] }) => setAgents(b.agents))
       .catch(() => undefined)
-    const timer = setInterval(() => {
+    const slow = setInterval(() => {
       void loadHealth()
       void loadAlerts()
     }, 30_000)
-    return () => clearInterval(timer)
-  }, [loadHealth, loadAlerts])
+    // A window the user is standing in front of needs a much tighter poll than the strip.
+    const fast = setInterval(() => void loadSessions(), 2_000)
+    return () => {
+      clearInterval(slow)
+      clearInterval(fast)
+    }
+  }, [loadHealth, loadAlerts, loadSessions])
 
   useEffect(() => {
     logRef.current?.scrollTo({ top: logRef.current.scrollHeight, behavior: 'smooth' })
@@ -282,11 +351,24 @@ export default function Page() {
           </form>
 
           <div className="health" role="list" aria-label="estado das lojas">
-            {liveHealth.map((store) => (
-              <span
+            {liveHealth.map((store) => {
+              const needsHelp =
+                store.reason === 'challenge' ||
+                store.reason === 'blocked' ||
+                store.reason === 'session_expired' ||
+                store.reason === 'no_session'
+              const canLogIn = store.session !== 'never' && store.reason !== 'not_implemented'
+              return (
+              <button
                 key={store.id}
                 className="chip"
+                type="button"
                 role="listitem"
+                disabled={sessionBusy === store.id || !canLogIn}
+                onClick={() => {
+                  if (!canLogIn) return
+                  void openWindow(store.id, needsHelp && store.reason !== 'no_session' ? 'unblock' : 'login')
+                }}
                 title={
                   store.verdict === 'ok'
                     ? `${store.label}: ${store.resultCount} resultados${
@@ -294,7 +376,9 @@ export default function Page() {
                       }`
                     : `${store.label}: ${store.reason ?? store.verdict}${
                         store.detail ? ` — ${store.detail}` : ''
-                      }${store.action ? `\nação: ${store.action}` : ''}`
+                      }${store.action ? `\nação: ${store.action}` : ''}${
+                        canLogIn ? '\n\nclique para abrir o navegador' : ''
+                      }`
                 }
               >
                 <i className={`dot ${store.verdict}`} aria-hidden="true" />
@@ -302,9 +386,44 @@ export default function Page() {
                 {store.verdict === 'ok' && store.resultCount > 0 && (
                   <span className="n">{store.resultCount}</span>
                 )}
-              </span>
-            ))}
+                {needsHelp && canLogIn && <span className="fix">resolver</span>}
+              </button>
+              )
+            })}
           </div>
+
+          {sessions.length > 0 && (
+            <div className="sessions" role="status">
+              {sessions.map((session) => (
+                <div className="session" key={session.id}>
+                  <div>
+                    <strong>{storeLabel(liveHealth, session.storeId)}</strong>{' '}
+                    <span className="muted">
+                      {session.mode === 'login' ? 'login' : 'desbloqueio'}
+                    </span>
+                    <div className="muted">{session.message ?? session.status}</div>
+                  </div>
+                  <div className="session-actions">
+                    <button
+                      className="btn"
+                      type="button"
+                      disabled={session.status !== 'waiting'}
+                      onClick={() => void answerWindow(session.id, 'finish')}
+                    >
+                      terminei
+                    </button>
+                    <button
+                      className="btn btn-quiet"
+                      type="button"
+                      onClick={() => void answerWindow(session.id, 'cancel')}
+                    >
+                      cancelar
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
 
           {progress !== null && progress.total > 0 && (
             <div className="progress">

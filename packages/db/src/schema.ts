@@ -155,6 +155,30 @@ export const storeHealth = sqliteTable(
   }),
 )
 
+/**
+ * A browser window opened for the user to drive by hand.
+ *
+ * status: requested -> opening -> waiting -> finishing -> done | failed | expired
+ *
+ * The row is how the web app asks the worker (which owns Chrome) to open a window, and
+ * how the user says "I'm finished" without needing a terminal.
+ */
+export const interactiveSessions = sqliteTable(
+  'interactive_sessions',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    storeId: text('store_id').notNull(),
+    /** 'login' seeds a session; 'unblock' clears a CAPTCHA or bot wall. */
+    mode: text('mode').notNull(),
+    status: text('status').notNull().default('requested'),
+    message: text('message'),
+    outcome: text('outcome'),
+    createdAt: text('created_at').notNull().default(now),
+    updatedAt: text('updated_at').notNull().default(now),
+  },
+  (t) => ({ byOpen: index('interactive_sessions_open_idx').on(t.status, t.createdAt) }),
+)
+
 export const watches = sqliteTable(
   'watches',
   {

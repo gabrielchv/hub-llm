@@ -15,20 +15,34 @@ Three things need a human. Everything else runs on its own.
 **1. Put your keys in `.env`** (copy `.env.example`). The app searches fine without any
 key; only the chat pane needs `ANTHROPIC_API_KEY`.
 
-**2. Seed the logins you want.** One command per store, on a machine with a screen. You log
-in by hand — 2FA and CAPTCHA included — and press Enter:
+**2. Log in to the stores you want.** Two ways, both open a real browser window on the
+machine's screen for you to drive.
+
+*From the app* — click a store chip in the health strip. A window opens, a banner appears
+with **terminei** / **cancelar**, you do whatever the store asks, and press terminei. A store
+that is blocked shows **resolver** on its chip and the same button clears its CAPTCHA. This
+works with the app open on your phone: the window appears on the box, the buttons are wherever
+you are.
+
+*From a terminal* — a menu of every store with its current state:
 
 ```bash
-pnpm seed:login mercadolivre
+pnpm login                  # menu: pick numbers, "faltando", "vermelhos" or "todos"
+pnpm login mercadolivre     # straight to one store
+pnpm unblock centauro       # same window, for clearing a CAPTCHA
 ```
 
-Nothing is automated about the login itself, deliberately: it cannot be done reliably, and
-a human-paced first session is the least suspicious thing an account can do. A store that
+Either way the outcome is verified rather than assumed: a login is confirmed against the
+store's own logged-in marker, and an unblock by re-loading a search page and checking it is
+not still a challenge. If it did not work it says so.
+
+Nothing about the login is automated, deliberately: it cannot be done reliably, and a
+human-paced first session is the least suspicious thing an account can do. A store that
 needs a session and does not have one reports `no_session` and stays red rather than
 scraping logged out and returning prices that look right and are not.
 
-**Never seed Amazon.** It is scraped logged out on purpose — highest account-ban risk of
-the set, and it answers fine anonymously. `pnpm seed:login amazon` refuses.
+**Never log in to Amazon.** It is scraped logged out on purpose — highest account-ban risk
+of the set, and it answers fine anonymously. Both the button and the CLI refuse.
 
 **3. Set the Caddy password** before exposing anything:
 
@@ -63,7 +77,9 @@ docker compose up -d --build
 | `pnpm typecheck` | Whole workspace. |
 | `pnpm verify:stores` | Hits every store **live** and prints the truth. Non-zero exit if any store with an adapter is not ok. |
 | `pnpm verify:stores kabum amazon` | Same, for a subset. |
-| `pnpm seed:login <store>` | Headful login seeding. |
+| `pnpm login` | Menu of every store and its session state; opens a browser window to log in. |
+| `pnpm unblock <store>` | Same window, for solving a CAPTCHA by hand. |
+| `pnpm data:reconcile` | Re-apply current adapter rules to stored rows; clear the result cache. |
 | `pnpm fixtures:record <store> "<query>"` | Record a live capture plus its golden. |
 | `pnpm fixtures:regold` | Recompute goldens from committed captures, no network. Review the diff. |
 

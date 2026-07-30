@@ -8,6 +8,7 @@ import { fetchStorePage, scrubCapture, type BrowserPool, type Pacer } from '@hub
 import { formatBrl, type JobPayload, type Product, type Verdict } from '@hub/schema'
 import { Repo } from './repo.js'
 import { diagnoseStore } from './medic.js'
+import { runInteractiveSession } from './interactive.js'
 import { sqlPortFor } from './sql-port.js'
 
 /**
@@ -345,6 +346,14 @@ export async function handleJob(deps: HandlerDeps, payload: JobPayload): Promise
     }
     case 'watch.run': {
       await runWatch(deps, payload.watchId)
+      return
+    }
+    case 'interactive.session': {
+      // Runs in the browser lane, so nothing else touches Chrome while a human is using it.
+      await runInteractiveSession(
+        { db: deps.db, browser: deps.browser, pacer: deps.pacer },
+        { sessionId: payload.sessionId, storeId: payload.storeId, mode: payload.mode },
+      )
       return
     }
     default: {

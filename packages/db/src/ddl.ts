@@ -113,6 +113,20 @@ export const DDL: string[] = [
   )`,
   `CREATE INDEX IF NOT EXISTS store_health_store_idx ON store_health (store_id, observed_at)`,
 
+  // A hand-driven browser session: log in, or clear a CAPTCHA. Rows are the channel
+  // between the UI ("open a window for me" / "I'm done") and whoever owns Chrome.
+  `CREATE TABLE IF NOT EXISTS interactive_sessions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    store_id TEXT NOT NULL,
+    mode TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'requested',
+    message TEXT,
+    outcome TEXT,
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+    updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+  )`,
+  `CREATE INDEX IF NOT EXISTS interactive_sessions_open_idx ON interactive_sessions (status, created_at)`,
+
   `CREATE TABLE IF NOT EXISTS watches (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     kind TEXT NOT NULL DEFAULT 'search',

@@ -18,7 +18,9 @@
     "web": "pnpm --filter @hub/web dev",
     "browser:install": "playwright install chromium",
     "fixtures:regold": "tsx apps/worker/src/cli/regold.ts",
-    "data:reconcile": "tsx apps/worker/src/cli/reconcile.ts"
+    "data:reconcile": "tsx apps/worker/src/cli/reconcile.ts",
+    "login": "tsx apps/worker/src/cli/login.ts",
+    "unblock": "tsx apps/worker/src/cli/login.ts --unblock"
   },
   "devDependencies": {
     "@types/node": "^24.3.0",

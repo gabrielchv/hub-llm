@@ -130,6 +130,7 @@ export const jobTypeSchema = z.enum([
   'product.detail',
   'watch.run',
   'medic.diagnose',
+  'interactive.session',
 ])
 export type JobType = z.infer<typeof jobTypeSchema>
 
@@ -162,11 +163,20 @@ export const watchRunJobSchema = z.object({
   watchId: z.number().int(),
 })
 
+/** Open a browser window for the user to drive: log in, or clear a CAPTCHA. */
+export const interactiveSessionJobSchema = z.object({
+  type: z.literal('interactive.session'),
+  sessionId: z.number().int(),
+  storeId: storeIdSchema,
+  mode: z.enum(['login', 'unblock']),
+})
+
 export const jobPayloadSchema = z.discriminatedUnion('type', [
   searchStoreJobSchema,
   verifyStoreJobSchema,
   medicDiagnoseJobSchema,
   watchRunJobSchema,
+  interactiveSessionJobSchema,
 ])
 export type JobPayload = z.infer<typeof jobPayloadSchema>
 
