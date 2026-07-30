@@ -18,7 +18,7 @@
  */
 import { openDb } from '@hub/db'
 import { formatBrl, normalizeTitle, parseBrl, type Product } from '@hub/schema'
-import { allStores, getStore, type StoreAdapter } from '@hub/stores'
+import { allStores, detectChallenge, getStore, type StoreAdapter } from '@hub/stores'
 import { httpFetch } from '@hub/scrape'
 import { createRuntime } from '../runtime.js'
 import { Repo } from '../repo.js'
@@ -232,6 +232,14 @@ async function main(): Promise<number> {
               storeId: store.id,
               what: `parsed ${formatBrl(product.priceBrl)} but the product page does not show it: ${product.url}`,
             })
+          } else if (!check.ok) {
+            // Not a defect, but not a pass either: say so instead of silently counting it
+            // as verified. An audit that hides what it could not check is worth nothing.
+            findings.push({
+              severity: 'warn',
+              storeId: store.id,
+              what: `could not verify ${formatBrl(product.priceBrl)} — ${check.note}`,
+            })
           }
         }
       }
@@ -249,9 +257,11 @@ async function main(): Promise<number> {
       for (const f of warns) console.log(`  warn   ${f.storeId.padEnd(13)} ${f.what}`)
     }
 
+    const verified = findings.filter((f) => f.severity === 'warn' && f.what.startsWith('could not verify'))
     console.log(
       `\n${probes.filter((p) => p.verdict === 'ok').length}/${probes.length} probes ok · ` +
-        `${errors.length} error(s) · ${warns.length} warning(s)`,
+        `${errors.length} error(s) · ${warns.length} warning(s)` +
+        (verified.length > 0 ? ` · ${verified.length} price(s) unverifiable` : ''),
     )
     return errors.length === 0 ? 0 : 1
   } finally {
@@ -350,6 +360,14 @@ async function verifyPriceOnPage(
   if (body === '' || (capture.status ?? 0) >= 400) {
     return { ok: false, checked: false, note: `product page unreachable (HTTP ${capture.status})` }
   }
+
+  // A wall reached over plain HTTP proves nothing about the price. Mercado Livre answers
+  // 200 and redirects to /gz/account-verification; treating that as a wrong price would
+  // manufacture a defect out of an anti-bot response.
+  const challenge = detectChallenge(capture)
+  if (challenge.blocked) {
+    return { ok: false, checked: false, note: `page was a wall (${challenge.reason})` }
+  }
   if (body.length < 15_000) {
     return { ok: false, checked: false, note: 'product page was a challenge or a shell' }
   }
@@ -364,13 +382,20 @@ async function verifyPriceOnPage(
   ]
 
   const found = candidates.find((c) => body.includes(c))
-  return found !== undefined
-    ? { ok: true, checked: true, note: `page shows ${found}` }
-    : {
-        ok: false,
-        checked: true,
-        note: `page does not contain ${candidates[0]} — ${product.title.slice(0, 40)}`,
-      }
+  if (found !== undefined) return { ok: true, checked: true, note: `page shows ${found}` }
+
+  // Absence of *our* price is only evidence when the page carries prices at all. Enjoei
+  // renders its product pages client-side, so the HTML holds no monetary token whatsoever
+  // — comparing against it would fail every listing regardless of what we parsed.
+  if (!/R\$|"price"|itemprop="price"/i.test(body)) {
+    return { ok: false, checked: false, note: 'product page carries no price in its HTML' }
+  }
+
+  return {
+    ok: false,
+    checked: true,
+    note: `page does not contain ${candidates[0]} — ${product.title.slice(0, 40)}`,
+  }
 }
 
 function jaccard(a: string[], b: string[]): number {

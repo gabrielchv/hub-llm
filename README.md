@@ -100,6 +100,36 @@ returned, not what it should return.
 | Centauro | browser | optional | 28 products, then blocked after repeated visits | 28 |
 | Mercado Livre | browser | optional | 55 products, intermittently captcha-walled | 55 |
 
+### The 70-probe audit
+
+`pnpm audit:stores` ran all seven stores against ten deliberately varied queries — trainers,
+an NVMe SSD, an espresso machine, JBL headphones, a gaming chair, an iPhone, a 29" bicycle,
+a frost-free fridge, a black t-shirt, a 4.5 L pressure cooker — checking four things per
+probe: does the store answer the question, are the results plausible, does each field parse,
+and does the price we report appear on the live product page.
+
+**60 of 70 probes returned results; the ten failures were all Centauro, blocked throughout.**
+2331 listings parsed with URLs on the right host 100% of the time and no duplicates
+surviving dedupe. Cross-store medians line up the way a shopper would expect — for
+"iphone 15 128gb", Mercado Livre R$ 2.899 < OLX R$ 3.100 < Enjoei R$ 3.500 < KaBuM! R$ 3.569
+< Amazon and Americanas R$ 4.599 — which is the strongest single signal that seven
+independent parsers are all reading real prices.
+
+Ground truth, re-run after the audit's own reporting was corrected: **no wrong prices.**
+Sampled listings were opened live and the parsed price found verbatim on the page. Four
+could not be checked at all rather than checked and failed — Mercado Livre answers a product
+page with `200 OK` and a redirect to its `account-verification` wall, and Enjoei renders
+product pages client-side so the HTML carries no price to compare against. The audit now
+says "could not verify" for those instead of reporting a defect it did not find.
+
+Two stores answer a query with more than the query asked for, and both are the store's own
+search engine rather than a parse fault. Americanas answers "tenis vans half cab 40" with a
+table-tennis kit, a VANS gift card and Hot Wheels toys; KaBuM! answers "geladeira frost free"
+with its whole refrigeration category, cervejeiras and frigobares included. Every one of
+those cards is genuinely inside the store's results container — verified by counting cards
+inside and outside the gallery on a saved capture. Results are now filtered against the query
+before display, with the hidden count shown.
+
 The last full `pnpm verify:stores` run — after a day of repeatedly hitting these stores from
 one residential IP — reported **5 of 7 ok**, with Centauro `blocked` and Mercado Livre
 `challenge`. Both had returned full result sets earlier the same day, and both recovered
