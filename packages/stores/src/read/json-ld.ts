@@ -14,7 +14,12 @@ export function jsonLd(): Reader {
       const diagnostics: string[] = []
       const html = ctx.capture.html
       if (html === null || html === '') {
-        return { records: [], strategy: 'jsonLd' as const, diagnostics: ['no html in capture'] }
+        return {
+          records: [],
+          strategy: 'jsonLd' as const,
+          diagnostics: ['no html in capture'],
+          located: false,
+        }
       }
 
       const $ = cheerio.load(html)
@@ -55,7 +60,7 @@ export function jsonLd(): Reader {
         }
       })
 
-      return { records, strategy: 'jsonLd' as const, diagnostics }
+      return { records, strategy: 'jsonLd' as const, diagnostics, located: blocks.length > 0 }
     },
   }
 }

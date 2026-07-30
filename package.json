@@ -20,7 +20,8 @@
     "fixtures:regold": "tsx apps/worker/src/cli/regold.ts",
     "data:reconcile": "tsx apps/worker/src/cli/reconcile.ts",
     "login": "tsx apps/worker/src/cli/login.ts",
-    "unblock": "tsx apps/worker/src/cli/login.ts --unblock"
+    "unblock": "tsx apps/worker/src/cli/login.ts --unblock",
+    "audit:stores": "tsx apps/worker/src/cli/audit-stores.ts"
   },
   "devDependencies": {
     "@types/node": "^24.3.0",

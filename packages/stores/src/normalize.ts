@@ -171,9 +171,29 @@ export function computeVerdict(args: {
   /** Products and query, when available, enable the relevance gate. */
   products?: Product[]
   query?: string
+  /**
+   * The reader found where products live (JSON path resolved, results container present).
+   * With that evidence, zero results is an answer — this store does not stock the thing —
+   * rather than a broken parser. Without it, zero results is a failure.
+   */
+  located?: boolean
+  /** The store's own "nothing found" text, if it declares one. */
+  emptyMarkerSeen?: boolean
 }): Verdict {
   const { resultCount, nullRates, expect } = args
   const maxNullRate = expect.maxNullRate ?? DEFAULT_MAX_NULL_RATE
+
+  // An electronics shop asked for trainers is empty, not broken. Requires positive
+  // evidence: the reader located its target, or the store said so in its own words.
+  if (resultCount === 0 && (args.located === true || args.emptyMarkerSeen === true)) {
+    return {
+      status: 'ok',
+      reason: null,
+      detail: 'a loja não tem resultados para esta busca',
+      resultCount: 0,
+      nullRates,
+    }
+  }
 
   if (resultCount < expect.minResults) {
     return {

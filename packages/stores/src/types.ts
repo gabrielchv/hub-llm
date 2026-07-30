@@ -34,6 +34,15 @@ export interface ReaderOutput {
   records: RawRecord[]
   strategy: ReadStrategy
   diagnostics: string[]
+  /**
+   * Did the reader find the place products live — the JSON path, the results container?
+   *
+   * This is what separates "the store has nothing for this query" from "the parser broke".
+   * KaBuM! answers a search for trainers with its declared path present and an empty array;
+   * calling that a layout change would turn an electronics shop not stocking shoes into a
+   * red store, and would send the repair agent after a parser that is working.
+   */
+  located: boolean
 }
 
 /** Pure: a capture in, raw records out. No I/O, no clock, no randomness. */
@@ -100,6 +109,12 @@ export interface StoreAdapter {
    * searched for, so ranking them as offers makes the cheapest result a phone case.
    */
   rejectTitle?: RegExp
+  /**
+   * Text the store shows when a search genuinely has no matches. A second, independent
+   * signal alongside the reader's own `located`, for stores whose markup gives no other
+   * evidence.
+   */
+  emptyMarker?: RegExp
   /** One reader, or a primary plus explicit fallbacks. Never an implicit ladder. */
   read: Reader[]
   expect: StoreExpectation

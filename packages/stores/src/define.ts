@@ -84,6 +84,11 @@ export function readCapture(store: StoreAdapter, capture: RawCapture): ParseResu
       expect: store.expect,
       products,
       query: capture.query,
+      located: output.located,
+      emptyMarkerSeen:
+        store.emptyMarker !== undefined && capture.html !== null
+          ? store.emptyMarker.test(capture.html)
+          : false,
     })
 
     const attempt: ParseResult = { products, verdict, diagnostics: [...diagnostics] }

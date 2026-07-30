@@ -190,3 +190,33 @@ describe('computeVerdict', () => {
     expect(v.detail).toContain('priceBrl')
   })
 })
+
+describe('computeVerdict — genuinely empty vs broken', () => {
+  const base = { nullRates: {}, expect: { minResults: 5, required: [...required] } }
+
+  it('treats zero results as an answer when the reader located its target', () => {
+    // KaBuM! asked for trainers: the declared JSON path resolves to an empty array. An
+    // electronics shop not stocking shoes must not be reported as a broken parser.
+    const v = computeVerdict({ ...base, resultCount: 0, located: true })
+    expect(v.status).toBe('ok')
+    expect(v.resultCount).toBe(0)
+    expect(v.detail).toMatch(/não tem resultados/)
+  })
+
+  it('accepts the store saying so in its own words', () => {
+    const v = computeVerdict({ ...base, resultCount: 0, emptyMarkerSeen: true })
+    expect(v.status).toBe('ok')
+  })
+
+  it('still calls zero results broken without positive evidence', () => {
+    const v = computeVerdict({ ...base, resultCount: 0, located: false })
+    expect(v.status).toBe('broken')
+    expect(v.reason).toBe('layout_changed')
+  })
+
+  it('does not excuse a thin-but-nonzero result set', () => {
+    // Two products where five are expected is a parser losing cards, not an empty shelf.
+    const v = computeVerdict({ ...base, resultCount: 2, located: true })
+    expect(v.status).toBe('broken')
+  })
+})

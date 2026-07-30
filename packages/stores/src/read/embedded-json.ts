@@ -57,7 +57,7 @@ export function embeddedJson(config: EmbeddedJsonConfig): Reader {
       const diagnostics: string[] = []
       const blob = extractBlob(ctx, config.source, diagnostics)
       if (blob === undefined) {
-        return { records: [], strategy: 'embeddedJson' as const, diagnostics }
+        return { records: [], strategy: 'embeddedJson' as const, diagnostics, located: false }
       }
       return mapJsonArray(blob, config, diagnostics, 'embeddedJson')
     },
@@ -78,7 +78,7 @@ export function apiJson(config: Omit<EmbeddedJsonConfig, 'source'>): Reader {
       const json = ctx.capture.json
       if (json === null || json === undefined) {
         diagnostics.push('no json in capture')
-        return { records: [], strategy: 'apiReplay' as const, diagnostics }
+        return { records: [], strategy: 'apiReplay' as const, diagnostics, located: false }
       }
       return mapJsonArray(json, { ...config, source: '__NEXT_DATA__' }, diagnostics, 'apiReplay')
     },
@@ -90,15 +90,15 @@ function mapJsonArray<S extends 'embeddedJson' | 'apiReplay'>(
   config: EmbeddedJsonConfig,
   diagnostics: string[],
   strategy: S,
-): { records: RawRecord[]; strategy: S; diagnostics: string[] } {
+): { records: RawRecord[]; strategy: S; diagnostics: string[]; located: boolean } {
   const raw = atPath(blob, config.at)
   if (raw === undefined) {
     diagnostics.push(`path not found: ${config.at}`)
-    return { records: [], strategy, diagnostics }
+    return { records: [], strategy, diagnostics, located: false }
   }
   if (!Array.isArray(raw)) {
     diagnostics.push(`path ${config.at} is ${typeof raw}, expected array`)
-    return { records: [], strategy, diagnostics }
+    return { records: [], strategy, diagnostics, located: false }
   }
 
   diagnostics.push(`${raw.length} items at ${config.at}`)
@@ -125,7 +125,8 @@ function mapJsonArray<S extends 'embeddedJson' | 'apiReplay'>(
       inStock: asBool(first(obj, config.map.inStock)),
     })
   }
-  return { records, strategy, diagnostics }
+  // The path resolved: whatever the array holds, the reader knows where to look.
+  return { records, strategy, diagnostics, located: true }
 }
 
 function extractBlob(

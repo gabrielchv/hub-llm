@@ -65,15 +65,26 @@ export function selectors(config: SelectorsConfig): Reader {
   return {
     strategy: 'selectors',
     describe: `selectors(card=${config.card})`,
-    run(ctx: ReadContext): { records: RawRecord[]; strategy: 'selectors'; diagnostics: string[] } {
+    run(ctx: ReadContext): {
+      records: RawRecord[]
+      strategy: 'selectors'
+      diagnostics: string[]
+      located: boolean
+    } {
       const diagnostics: string[] = []
       const html = ctx.capture.html
       if (html === null || html === '') {
-        return { records: [], strategy: 'selectors', diagnostics: ['no html in capture'] }
+        return {
+          records: [],
+          strategy: 'selectors',
+          diagnostics: ['no html in capture'],
+          located: false,
+        }
       }
 
       const $ = cheerio.load(html)
       const scope = config.container ? $(config.container) : $.root()
+      const containerFound = config.container === undefined ? false : scope.length > 0
       if (config.container && scope.length === 0) {
         diagnostics.push(`container not found: ${config.container}`)
       }
@@ -121,7 +132,9 @@ export function selectors(config: SelectorsConfig): Reader {
         })
       })
 
-      return { records, strategy: 'selectors', diagnostics }
+      // With a declared container present, an empty grid is a real "no matches" answer.
+      // Without one there is no positive evidence, so zero cards stays a parse failure.
+      return { records, strategy: 'selectors', diagnostics, located: containerFound }
     },
   }
 }
