@@ -4,6 +4,7 @@ import {
   ambiguousPairs,
   compareByTotal,
   decideMatch,
+  filterByQuery,
   groupProducts,
   titleSimilarity,
   totalLandedBrl,
@@ -206,5 +207,49 @@ describe('ambiguousPairs', () => {
     ])
     expect(pairs).toHaveLength(1)
     expect(pairs[0]?.[2].basis).toBe('none')
+  })
+})
+
+describe('filterByQuery', () => {
+  const item = (title: string) => ({ title })
+
+  it('hides listings that share no word with the query', () => {
+    // Observed live: Americanas answers "tenis vans" with table-tennis kits, a gift card
+    // and Hot Wheels toys — parsed correctly, genuinely in its results gallery, useless.
+    const { kept, hidden } = filterByQuery(
+      [
+        item('Tênis Vans Old Skool Preto'),
+        item('Kit de Tênis de Mesa Vollo com 2 Raquetes'),
+        item('Gift Card VANS'),
+        item('Skate de Dedo Hot Wheels com Tênis Removível'),
+      ],
+      'tenis vans half cab 40',
+    )
+    // "tenis" is a stopword — it appears in half the catalogue and carries no signal — so
+    // the table-tennis kit and the Hot Wheels toy go, while both genuine Vans items stay.
+    // The gift card surviving is correct: it really is a Vans product.
+    expect(kept.map((k) => k.title)).toEqual(['Tênis Vans Old Skool Preto', 'Gift Card VANS'])
+    expect(hidden).toBe(2)
+  })
+
+  it('removes items sharing nothing with the query', () => {
+    const { kept, hidden } = filterByQuery(
+      [item('SSD Kingston NV3 1TB'), item('Cadeira Gamer ThunderX3'), item('Geladeira Brastemp')],
+      'ssd 1tb nvme',
+    )
+    expect(kept).toHaveLength(1)
+    expect(hidden).toBe(2)
+  })
+
+  it('keeps everything rather than showing nothing', () => {
+    const { kept, hidden } = filterByQuery([item('Cadeira Gamer')], 'ssd 1tb nvme')
+    expect(kept).toHaveLength(1)
+    expect(hidden).toBe(0)
+  })
+
+  it('does nothing when the query has no meaningful tokens', () => {
+    const { kept, hidden } = filterByQuery([item('Cadeira Gamer')], 'de a')
+    expect(kept).toHaveLength(1)
+    expect(hidden).toBe(0)
   })
 })

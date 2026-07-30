@@ -200,6 +200,36 @@ export function groupProducts(products: Product[]): ProductGroup[] {
   return groups
 }
 
+/**
+ * Drop listings that answer a different question than the one asked.
+ *
+ * Stores pad thin results with whatever their own search engine liked: asking Americanas
+ * for "tenis vans" returns table-tennis kits, a VANS gift card and Hot Wheels finger
+ * skateboards — all correctly parsed, all genuinely in its results gallery, none of them
+ * the thing anyone searched for. Keeping them is faithful to the store and useless to the
+ * shopper, so they are hidden from results while remaining stored.
+ *
+ * Lenient by construction: a listing survives if it shares any meaningful token with the
+ * query, so "Tênis Vans Old Skool" survives a search for "vans half cab" and only wholly
+ * unrelated items are removed. If the rule would empty the list it is abandoned — showing
+ * a weak answer beats showing none.
+ */
+export function filterByQuery<T extends { title: string }>(
+  items: T[],
+  query: string,
+): { kept: T[]; hidden: number } {
+  const tokens = significantTokens(query)
+  if (tokens.length === 0 || items.length === 0) return { kept: items, hidden: 0 }
+
+  const kept = items.filter((item) => {
+    const title = normalizeTitle(item.title)
+    return tokens.some((token) => title.includes(token))
+  })
+
+  if (kept.length === 0) return { kept: items, hidden: 0 }
+  return { kept, hidden: items.length - kept.length }
+}
+
 /** Pairs the deterministic rules could not settle — the agent's work queue. */
 export function ambiguousPairs(products: Product[], limit = 20): Array<[Product, Product, MatchDecision]> {
   const out: Array<[Product, Product, MatchDecision]> = []

@@ -1,4 +1,4 @@
-import { groupProducts, type ProductGroup } from '@hub/match'
+import { filterByQuery, groupProducts, type ProductGroup } from '@hub/match'
 import { productSchema, type Product } from '@hub/schema'
 import { all, one } from '../../../../../lib/store'
 
@@ -100,7 +100,8 @@ export async function GET(
         })
 
         if (jobs.length > 0 && settled.length === jobs.length) {
-          send('results', { groups: serialize(loadGroups(searchId)) })
+          const loaded = loadGroups(searchId, search.query)
+          send('results', { groups: serialize(loaded.groups), hiddenIrrelevant: loaded.hidden })
           send('end', { searchId })
           finished = true
           break
@@ -110,7 +111,8 @@ export async function GET(
       }
 
       if (!finished) {
-        send('results', { groups: serialize(loadGroups(searchId)) })
+        const loaded = loadGroups(searchId, search.query)
+        send('results', { groups: serialize(loaded.groups), hiddenIrrelevant: loaded.hidden })
         send('end', { searchId, timedOut: true })
       }
       controller.close()
@@ -133,7 +135,7 @@ export async function GET(
  * cache hit, which does not touch updated_at — every store reported ok and the pane was
  * empty. Membership is written by the worker as each store settles.
  */
-function loadGroups(searchId: number): ProductGroup[] {
+function loadGroups(searchId: number, query: string): { groups: ProductGroup[]; hidden: number } {
   const rows = all<Record<string, unknown>>(
     `SELECT p.store_id, p.title, p.price_brl, p.original_price_brl, p.shipping_brl,
             p.free_shipping, p.url, p.canonical_url, p.image, p.seller, p.rating,
@@ -170,7 +172,10 @@ function loadGroups(searchId: number): ProductGroup[] {
     })
     if (parsed.success) products.push(parsed.data)
   }
-  return groupProducts(products)
+
+  // Hide listings that answer a different question; they stay in the database.
+  const { kept, hidden } = filterByQuery(products, query)
+  return { groups: groupProducts(kept), hidden }
 }
 
 function serialize(groups: ProductGroup[]) {

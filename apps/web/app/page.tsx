@@ -91,6 +91,7 @@ export default function Page() {
   const [error, setError] = useState<string | null>(null)
   const [sessions, setSessions] = useState<InteractiveSession[]>([])
   const [sessionBusy, setSessionBusy] = useState<string | null>(null)
+  const [hidden, setHidden] = useState(0)
 
   const [agents, setAgents] = useState<AgentInfo[]>([])
   const [agentId, setAgentId] = useState('search-strategist')
@@ -200,6 +201,7 @@ export default function Page() {
       setGroups([])
       setStoreEvents({})
       setProgress(null)
+      setHidden(0)
 
       try {
         const res = await fetch('/api/search', {
@@ -238,8 +240,12 @@ export default function Page() {
         })
 
         stream.addEventListener('results', (event) => {
-          const data = JSON.parse((event as MessageEvent<string>).data) as { groups: Group[] }
+          const data = JSON.parse((event as MessageEvent<string>).data) as {
+            groups: Group[]
+            hiddenIrrelevant?: number
+          }
           setGroups(data.groups)
+          setHidden(data.hiddenIrrelevant ?? 0)
         })
 
         stream.addEventListener('end', () => {
@@ -453,6 +459,12 @@ export default function Page() {
         </div>
 
         <div className="results">
+          {hidden > 0 && (
+            <p className="muted" style={{ margin: '0 4px' }}>
+              {hidden} resultado{hidden === 1 ? '' : 's'} sem relação com a busca{' '}
+              {hidden === 1 ? 'foi ocultado' : 'foram ocultados'}
+            </p>
+          )}
           {groups.length === 0 && !searching && (
             <div className="panel empty">
               nenhum resultado ainda. faça uma busca — as lojas aparecem uma a uma.

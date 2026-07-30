@@ -1,5 +1,6 @@
 import 'server-only'
 import { allStores, resolveStores } from '@hub/stores'
+import { filterByQuery } from '@hub/match'
 import { productSchema, type Product } from '@hub/schema'
 import { all, isoNow, one, run } from './store'
 
@@ -71,7 +72,9 @@ export async function runSearchAndWait(args: {
     searchId,
   )
 
-  return loadProducts(searchId)
+  // Same rule as the results pane: the agent should not reason about a gift card when the
+  // user asked for trainers.
+  return filterByQuery(loadProducts(searchId), args.query).kept
 }
 
 /** Listings this search returned, by recorded membership rather than by timestamp. */
