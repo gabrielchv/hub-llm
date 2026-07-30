@@ -1,0 +1,11 @@
+.git
+graphify-out
+docs
+terraform
+nginx
+scripts
+open-webui
+scraper/profiles
+scraper/cache
+**/__pycache__
+*.pyc

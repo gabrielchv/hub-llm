@@ -36,7 +36,7 @@ export async function GET(
   if (search === undefined) return new Response('no such search', { status: 404 })
 
   const requestedStores = safeJsonArray(search.stores_requested)
-  const startedAt = search.started_at
+  const startedAt = search.started_at // used only to scope the per-store health lookup
 
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
@@ -100,7 +100,7 @@ export async function GET(
         })
 
         if (jobs.length > 0 && settled.length === jobs.length) {
-          send('results', { groups: serialize(loadGroups(requestedStores, startedAt)) })
+          send('results', { groups: serialize(loadGroups(searchId)) })
           send('end', { searchId })
           finished = true
           break
@@ -110,7 +110,7 @@ export async function GET(
       }
 
       if (!finished) {
-        send('results', { groups: serialize(loadGroups(requestedStores, startedAt)) })
+        send('results', { groups: serialize(loadGroups(searchId)) })
         send('end', { searchId, timedOut: true })
       }
       controller.close()
@@ -126,20 +126,25 @@ export async function GET(
   })
 }
 
-/** Listings for the requested stores that this search refreshed. */
-function loadGroups(stores: string[], startedAt: string): ProductGroup[] {
-  if (stores.length === 0) return []
-  const placeholders = stores.map(() => '?').join(',')
+/**
+ * Listings this search returned, by recorded membership.
+ *
+ * Not "products updated since the search started": that looked equivalent and broke on a
+ * cache hit, which does not touch updated_at — every store reported ok and the pane was
+ * empty. Membership is written by the worker as each store settles.
+ */
+function loadGroups(searchId: number): ProductGroup[] {
   const rows = all<Record<string, unknown>>(
-    `SELECT store_id, title, price_brl, original_price_brl, shipping_brl, free_shipping, url,
-            canonical_url, image, seller, rating, reviews_count, in_stock, condition,
-            model_code, source_strategy, verified_at, updated_at
-       FROM products
-      WHERE store_id IN (${placeholders}) AND updated_at >= ?
-      ORDER BY price_brl ASC
+    `SELECT p.store_id, p.title, p.price_brl, p.original_price_brl, p.shipping_brl,
+            p.free_shipping, p.url, p.canonical_url, p.image, p.seller, p.rating,
+            p.reviews_count, p.in_stock, p.condition, p.model_code, p.source_strategy,
+            p.verified_at, p.updated_at
+       FROM search_results sr
+       JOIN products p ON p.id = sr.product_id
+      WHERE sr.search_id = ?
+      ORDER BY p.price_brl ASC
       LIMIT 400`,
-    ...stores,
-    startedAt,
+    searchId,
   )
 
   const products: Product[] = []

@@ -103,6 +103,28 @@ export class Repo {
     return items.map((p) => this.upsertProduct(p, verdict))
   }
 
+  /** Record which listings a search returned, so results never depend on timestamps. */
+  linkSearchResults(searchId: number, storeId: string, productIds: number[]): void {
+    if (productIds.length === 0) return
+    const stmt = this.db.$raw.prepare(
+      `INSERT OR IGNORE INTO search_results (search_id, product_id, store_id, position)
+       VALUES (?, ?, ?, ?)`,
+    )
+    this.db.$raw.transaction(() => {
+      productIds.forEach((productId, index) => stmt.run(searchId, productId, storeId, index))
+    })()
+  }
+
+  /** Ids for listings already stored, used when a fetch was served from cache. */
+  idsForCanonicalUrls(urls: string[]): number[] {
+    if (urls.length === 0) return []
+    const placeholders = urls.map(() => '?').join(',')
+    const rows = this.db.$raw
+      .prepare(`SELECT id FROM products WHERE canonical_url IN (${placeholders})`)
+      .all(...urls) as Array<{ id: number }>
+    return rows.map((r) => r.id)
+  }
+
   /** One row per fetch: this is what the health strip and the drift monitor read. */
   recordHealth(args: {
     storeId: string

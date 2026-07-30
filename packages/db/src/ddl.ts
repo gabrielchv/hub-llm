@@ -82,6 +82,20 @@ export const DDL: string[] = [
   `CREATE INDEX IF NOT EXISTS jobs_claim_idx ON jobs (status, lane, run_after)`,
   `CREATE INDEX IF NOT EXISTS jobs_store_idx ON jobs (store_id, status)`,
 
+  // Which listings a given search actually returned.
+  //
+  // Selecting products by "updated_at >= search.started_at" looked equivalent and was
+  // wrong: a cache hit does not touch updated_at, so a repeated search rendered an empty
+  // results pane while every store reported ok. Membership has to be recorded, not inferred.
+  `CREATE TABLE IF NOT EXISTS search_results (
+    search_id INTEGER NOT NULL REFERENCES searches(id) ON DELETE CASCADE,
+    product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+    store_id TEXT NOT NULL,
+    position INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (search_id, product_id)
+  )`,
+  `CREATE INDEX IF NOT EXISTS search_results_search_idx ON search_results (search_id)`,
+
   `CREATE TABLE IF NOT EXISTS store_health (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     store_id TEXT NOT NULL,

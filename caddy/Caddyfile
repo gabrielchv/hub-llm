@@ -1,0 +1,37 @@
+# Single-user gate in front of the app.
+#
+# Reachable over the LAN and over Tailscale. Nothing here is exposed to the public
+# internet: this box holds logged-in marketplace sessions, and a compromise would hand
+# over those accounts, so the tradeoff is not worth a convenience.
+#
+# Set a password hash before first use:
+#   docker run --rm caddy:2-alpine caddy hash-password --plaintext 'your-password'
+# then put the result in BASIC_AUTH_HASH in .env.
+
+:8080 {
+	encode zstd gzip
+
+	# Server-sent events must not be buffered or the results pane appears to hang.
+	@sse path /api/search/*/stream
+	reverse_proxy @sse web:3000 {
+		flush_interval -1
+	}
+
+	basic_auth {
+		{$BASIC_AUTH_USER:hub} {$BASIC_AUTH_HASH}
+	}
+
+	reverse_proxy web:3000
+
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy no-referrer
+		-Server
+	}
+
+	log {
+		output stdout
+		format console
+	}
+}

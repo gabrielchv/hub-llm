@@ -5,13 +5,25 @@ import { isoNow, searches, type Db } from '@hub/db'
 import type { Config } from '@hub/config'
 import { getStore, type StoreAdapter } from '@hub/stores'
 import { fetchStorePage, scrubCapture, type BrowserPool, type Pacer } from '@hub/scrape'
-import type { JobPayload, Product, Verdict } from '@hub/schema'
+import { formatBrl, type JobPayload, type Product, type Verdict } from '@hub/schema'
 import { Repo } from './repo.js'
+import { diagnoseStore } from './medic.js'
+import { sqlPortFor } from './sql-port.js'
 
 /**
  * Job handlers. One function per job type, each returning the outcome the queue needs
  * and leaving a record of what happened in the database.
  */
+
+/**
+ * Bump this whenever a change to reading or filtering would alter what a store returns
+ * for the same query — a new selector, a changed JSON path, a new rejectTitle rule.
+ *
+ * It is part of the cache key, so old entries are ignored rather than served. Learned the
+ * hard way: after sponsored placements were filtered out, cached entries kept serving them
+ * for another half hour and the results pane looked unchanged.
+ */
+export const READ_RULES_VERSION = 2
 
 export interface HandlerDeps {
   db: Db
@@ -41,7 +53,7 @@ export interface StoreFetchOutcome {
  */
 export async function runStoreFetch(
   deps: HandlerDeps,
-  args: { storeId: string; query: string; page: number; useCache?: boolean },
+  args: { storeId: string; query: string; page: number; useCache?: boolean; searchId?: number },
 ): Promise<StoreFetchOutcome> {
   const { repo, browser, pacer, config } = deps
   const store = getStore(args.storeId)
@@ -74,19 +86,38 @@ export async function runStoreFetch(
     }
   }
 
-  const cacheKey = `${store.id}|${args.query}|${args.page}`
+  const cacheKey = `v${READ_RULES_VERSION}|${store.id}|${args.query}|${args.page}`
   if (args.useCache !== false) {
     const cached = repo.cacheGet(cacheKey)
     if (cached !== null) {
+      // Membership must still be recorded, or a cached search renders an empty pane.
+      if (args.searchId !== undefined) {
+        repo.linkSearchResults(
+          args.searchId,
+          store.id,
+          repo.idsForCanonicalUrls(cached.map((p) => p.canonicalUrl)),
+        )
+      }
+      // Record health for a cache hit too. Returning early without it left the store
+      // showing as never-verified in the health strip even though it had just answered.
+      const cachedVerdict: Verdict = {
+        status: 'ok',
+        reason: null,
+        detail: `served from cache (${cached.length} results)`,
+        resultCount: cached.length,
+        nullRates: {},
+      }
+      repo.recordHealth({
+        storeId: store.id,
+        verdict: cachedVerdict,
+        latencyMs: 0,
+        transport: 'cache',
+        heat: pacer.heatOf(store.id),
+        escalated: false,
+      })
       return {
         storeId: store.id,
-        verdict: {
-          status: 'ok',
-          reason: null,
-          detail: 'served from cache',
-          resultCount: cached.length,
-          nullRates: {},
-        },
+        verdict: cachedVerdict,
         products: cached,
         transport: 'cache',
         escalated: false,
@@ -140,7 +171,10 @@ export async function runStoreFetch(
   }
 
   if (result.parse.products.length > 0) {
-    repo.upsertMany(result.parse.products, result.parse.verdict.status)
+    const upserted = repo.upsertMany(result.parse.products, result.parse.verdict.status)
+    if (args.searchId !== undefined) {
+      repo.linkSearchResults(args.searchId, store.id, upserted.map((u) => u.productId))
+    }
   }
 
   if (result.parse.verdict.status === 'ok') {
@@ -283,6 +317,7 @@ export async function handleJob(deps: HandlerDeps, payload: JobPayload): Promise
         storeId: payload.storeId,
         query: payload.query,
         page: payload.page,
+        searchId: payload.searchId,
       })
       return
     }
@@ -296,13 +331,87 @@ export async function handleJob(deps: HandlerDeps, payload: JobPayload): Promise
       })
       return
     }
-    case 'watch.run':
-    case 'medic.diagnose':
-      // Handled by the agent layer; the queue records them for observability.
+    case 'medic.diagnose': {
+      const result = await diagnoseStore(
+        { sql: sqlPortFor(deps.db) },
+        {
+          storeId: payload.storeId,
+          capturePath: payload.capturePath,
+          reason: payload.reason,
+        },
+      )
+      console.log(`medic ${result.storeId}: ${result.summary.slice(0, 160)}`)
       return
+    }
+    case 'watch.run': {
+      await runWatch(deps, payload.watchId)
+      return
+    }
     default: {
       const exhaustive: never = payload
       throw new Error(`unhandled job payload: ${JSON.stringify(exhaustive)}`)
     }
+  }
+}
+
+/**
+ * Run one watch: search live, then compare against the target and the recorded history.
+ *
+ * Deliberately deterministic rather than agent-driven. Deciding "is this cheaper than the
+ * target" needs arithmetic and a threshold, not judgement, and this runs unattended every
+ * night — a model in this path would be cost without benefit.
+ */
+async function runWatch(deps: HandlerDeps, watchId: number): Promise<void> {
+  const watch = deps.db.$raw
+    .prepare(
+      `SELECT id, query, target_price_brl AS target, stores FROM watches WHERE id = ? AND active = 1`,
+    )
+    .get(watchId) as { id: number; query: string; target: number | null; stores: string | null } | undefined
+  if (watch === undefined || watch.query === null) return
+
+  const requested = parseStores(watch.stores)
+  const { allStores } = await import('@hub/stores')
+  const stores = requested.length > 0 ? requested : allStores().map((s) => s.id)
+
+  const found: Product[] = []
+  for (const storeId of stores) {
+    const outcome = await runStoreFetch(deps, {
+      storeId,
+      query: watch.query,
+      page: 1,
+      useCache: false,
+    })
+    found.push(...outcome.products)
+  }
+
+  if (found.length === 0) return
+
+  // Rank by what the shopper actually pays, and only alert on a known total.
+  const withTotals = found
+    .map((p) => ({ product: p, total: p.shippingBrl === null ? null : p.priceBrl + p.shippingBrl }))
+    .filter((row): row is { product: Product; total: number } => row.total !== null)
+    .sort((a, b) => a.total - b.total)
+
+  const best = withTotals[0]
+  if (best === undefined) return
+
+  if (watch.target !== null && best.total <= watch.target) {
+    deps.repo.raiseAlert({
+      type: 'price_drop',
+      title: `${watch.query}: ${formatBrl(best.total)} at ${best.product.storeId}`,
+      body: `${best.product.title}
+${best.product.url}`,
+      payload: { watchId: watch.id, totalBrl: best.total, target: watch.target },
+    })
+  }
+}
+
+function parseStores(raw: string | null): string[] {
+  if (raw === null) return []
+  try {
+    const parsed = JSON.parse(raw)
+    return Array.isArray(parsed) ? parsed.map(String) : []
+  } catch {
+    return []
   }
 }

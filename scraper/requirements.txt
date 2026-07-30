@@ -1,0 +1,10 @@
+patchright>=1.49
+fastapi>=0.115
+uvicorn[standard]>=0.30
+pydantic>=2.7
+selectolax>=0.3.21
+extruct>=0.17
+openai>=1.40
+tenacity>=8.3
+babel>=2.15
+curl_cffi>=0.7

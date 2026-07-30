@@ -22,10 +22,11 @@ describe('schema parity between DDL and Drizzle definitions', () => {
     ).map((r) => r.name),
   )
 
+  // Drizzle's table generics do not narrow through a type predicate, so the cast is
+  // deliberate: the runtime check above is what actually identifies a table.
   const declared = Object.values(schema).filter(
-    (v): v is Parameters<typeof getTableConfig>[0] =>
-      typeof v === 'object' && v !== null && Symbol.for('drizzle:Name') in (v as object),
-  )
+    (v) => typeof v === 'object' && v !== null && Symbol.for('drizzle:Name') in (v as object),
+  ) as Array<Parameters<typeof getTableConfig>[0]>
 
   it('creates every declared table', () => {
     for (const table of declared) {

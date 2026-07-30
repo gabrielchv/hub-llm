@@ -1,41 +1,70 @@
-version: '3.8'
+# Two services plus a reverse proxy. LAN and Tailscale only: nothing is published to the
+# public internet and no ports are forwarded on the router.
+#
+# The worker owns Chrome and the persistent store profiles; the web app is read-mostly and
+# has no browser at all. They meet at one SQLite file in WAL mode.
 
 services:
-  ollama:
-    image: ollama/ollama:latest
-    container_name: ollama
-    restart: always
-    ports:
-      - "11434:11434"
-    volumes:
-      - ollama-data:/root/.ollama
-    # This block safely passes your GTX 1650 to the inference engine
-    deploy:
-      resources:
-        reservations:
-          devices:
-            - driver: nvidia
-              count: all
-              capabilities: [gpu]
-
-  open-webui:
-    image: ghcr.io/open-webui/open-webui:main
-    container_name: open-webui
-    restart: always
-    ports:
-      - "3000:8080"
+  worker:
+    build:
+      context: .
+      dockerfile: docker/worker.Dockerfile
+    restart: unless-stopped
+    env_file: .env
     environment:
-      - ENABLE_OLLAMA_API=True
-      # Tells the UI where to find the Ollama backend
-      - OLLAMA_BASE_URL=http://ollama:11434
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
+      DATABASE_URL: /data/hub.db
+      PROFILES_DIR: /profiles
+      CAPTURES_DIR: /data/captures
+      FIXTURES_DIR: /app/fixtures
+      HEADLESS: "false"
+      CHROME_PATH: /usr/bin/google-chrome
+      HTTP_CONCURRENCY: "4"
     volumes:
-      - open-webui-data:/app/backend/data
-      - /home/gazerah/Documents/ObsidianVault:/data/obsidian:ro
-    depends_on:
-      - ollama
+      - ./data:/data
+      # Live marketplace sessions. Secret material: never copied into an image, never
+      # mounted into the web service, excluded from any backup that leaves the box.
+      - ./profiles:/profiles
+    # Chrome needs more than the default 64 MB of shared memory or it crashes on
+    # heavier pages; the alternative is --disable-dev-shm-usage plus slower disk paths.
+    shm_size: 1gb
+    # A 2-core box: leave headroom for the web app and the desktop.
+    cpus: 1.5
+    mem_limit: 3g
+    healthcheck:
+      test: ["CMD-SHELL", "test -f /data/hub.db"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
 
-volumes:
-  ollama-data:
-  open-webui-data:
+  web:
+    build:
+      context: .
+      dockerfile: docker/web.Dockerfile
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: /data/hub.db
+      # The web app must never scrape; it has no Chrome and no profiles mount.
+      NODE_ENV: production
+    volumes:
+      - ./data:/data
+    depends_on:
+      - worker
+    mem_limit: 1g
+    expose:
+      - "3000"
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    # Bound to the LAN and the Tailscale interface only. Do not change this to 0.0.0.0
+    # without reading the security note in the README: the box holds logged-in sessions.
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./caddy/data:/data
+      - ./caddy/config:/config
+    depends_on:
+      - web

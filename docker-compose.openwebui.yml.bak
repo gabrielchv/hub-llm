@@ -1,0 +1,121 @@
+services:
+  searxng:
+    image: searxng/searxng:latest
+    container_name: searxng
+    restart: always
+    network_mode: "host"
+    env_file:
+      - .env
+    environment:
+      - SEARXNG_BASE_URL=http://127.0.0.1:8080/
+    volumes:
+      - ./searxng-settings.yml:/etc/searxng/settings.yml:ro
+      - searxng-data:/etc/searxng
+    mem_limit: 512m
+
+  scraper:
+    build:
+      context: .
+      dockerfile: scraper/Dockerfile
+    container_name: scraper
+    restart: always
+    env_file:
+      - .env
+    environment:
+      # DeepSeek (OpenAI-compatible) for the LLM-last extraction tier.
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - OPENAI_API_BASE_URL=${OPENAI_API_BASE_URL}
+      - SCRAPER_LLM_MODEL=${SCRAPER_LLM_MODEL:-deepseek-v4-flash}
+    volumes:
+      - ./scraper/profiles:/data/profiles   # persistent logged-in profiles (host-local)
+      - ./scraper/cache:/data/cache         # result + extraction + rule caches
+    ipc: host
+    shm_size: "1gb"
+    mem_limit: 2g
+    memswap_limit: 3g
+    # Reachable over the compose network as scraper:8090, and host-locally as
+    # localhost:8090 (bound to 127.0.0.1 only — not exposed to the LAN).
+    ports:
+      - "127.0.0.1:8090:8090"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8090/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+  open-webui:
+    image: ghcr.io/open-webui/open-webui:main
+    container_name: open-webui
+    restart: always
+    ports:
+      - "3000:8080"          # the only user-facing port; reach at http://<host>.local:3000
+    env_file:
+      - .env
+    environment:
+      # ---- DeepSeek API (OpenAI compatible) ----
+      - ENABLE_OLLAMA_API=False
+      - OPENAI_API_BASE_URL=${OPENAI_API_BASE_URL}
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      # ---- Web Search (SearXNG) — general web / reviews only ----
+      - WEBUI_SEARCH_ENGINE=${WEBUI_SEARCH_ENGINE}
+      - WEBUI_SEARCH_BASE_URL=${WEBUI_SEARCH_BASE_URL}
+      # ---- Scraper service ----
+      - SCRAPER_BASE_URL=${SCRAPER_BASE_URL:-http://scraper:8090}
+      # ---- RAG / Embeddings (CPU, no Ollama/GPU) ----
+      # Empty engine = Open WebUI's built-in local SentenceTransformers (correct value;
+      # "sentence_transformers" is NOT accepted and crashes startup).
+      - RAG_EMBEDDING_ENGINE=
+      - RAG_EMBEDDING_MODEL=sentence-transformers/all-MiniLM-L6-v2
+      - RAG_TOP_K=8
+      - RAG_RELEVANCE_THRESHOLD=0.4
+      - RAG_CHUNK_SIZE=1500
+      - RAG_CHUNK_OVERLAP=200
+      - RAG_TEMPLATE=Answer the user's question based *only* on the provided context. If the context doesn't contain enough information, say so and use your own knowledge.
+      # ---- Deep Search Mode ----
+      - ENABLE_SEARCH_QUERY_GENERATION=True
+      - SEARCH_RESULTS_COUNT=15
+      - SEARCH_ENGINE=${WEBUI_SEARCH_ENGINE}
+      - WEBUI_SEARCH_RELATIVE_TIMEOUT=30
+      # ---- Low-RAM trims (8 GB / 2-core box) ----
+      - DATABASE_POOL_SIZE=8
+      - DATABASE_SQLITE_PRAGMA_CACHE_SIZE=-2000
+      - DATABASE_SQLITE_PRAGMA_MMAP_SIZE=0
+      - ENABLE_AUTOCOMPLETE_GENERATION=False
+      - ENABLE_FOLLOW_UP_GENERATION=False
+      - AUDIO_STT_ENGINE=webapi
+      - ENABLE_IMAGE_GENERATION=False
+      # ---- Security ----
+      - WEBUI_SECRET_KEY=${WEBUI_SECRET_KEY}
+      - WEBUI_AUTH=True
+      # ---- Performance ----
+      - MAX_TOKENS=8192
+      - AIOHTTP_CLIENT_TIMEOUT=120
+      - AIOHTTP_CLIENT_TOTAL_TIMEOUT=180
+      # ---- API Keys ----
+      - ENABLE_API_KEYS=${ENABLE_API_KEYS:-True}
+      # ---- Telemetry ----
+      - SCARF_NO_ANALYTICS=true
+      - DO_NOT_TRACK=true
+      - ANONYMIZED_TELEMETRY=false
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - open-webui-data:/app/backend/data
+      - /home/gazerah/Documents/ObsidianVault:/data/obsidian:ro
+    depends_on:
+      searxng:
+        condition: service_started
+      scraper:
+        condition: service_started
+    mem_limit: 3g
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+volumes:
+  open-webui-data:
+  searxng-data:

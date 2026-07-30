@@ -70,12 +70,21 @@ importers:
 
   apps/worker:
     dependencies:
+      '@hub/agents':
+        specifier: workspace:*
+        version: link:../../packages/agents
       '@hub/config':
         specifier: workspace:*
         version: link:../../packages/config
       '@hub/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@hub/llm':
+        specifier: workspace:*
+        version: link:../../packages/llm
+      '@hub/match':
+        specifier: workspace:*
+        version: link:../../packages/match
       '@hub/schema':
         specifier: workspace:*
         version: link:../../packages/schema

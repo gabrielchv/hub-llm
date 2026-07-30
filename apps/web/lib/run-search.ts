@@ -71,22 +71,22 @@ export async function runSearchAndWait(args: {
     searchId,
   )
 
-  return loadProducts(chosen.map((s) => s.id), startedAt)
+  return loadProducts(searchId)
 }
 
-function loadProducts(stores: string[], since: string): Product[] {
-  if (stores.length === 0) return []
-  const placeholders = stores.map(() => '?').join(',')
+/** Listings this search returned, by recorded membership rather than by timestamp. */
+function loadProducts(searchId: number): Product[] {
   const rows = all<Record<string, unknown>>(
-    `SELECT store_id, title, price_brl, original_price_brl, shipping_brl, free_shipping, url,
-            canonical_url, image, seller, rating, reviews_count, in_stock, condition,
-            model_code, source_strategy, verified_at, updated_at
-       FROM products
-      WHERE store_id IN (${placeholders}) AND updated_at >= ?
-      ORDER BY price_brl ASC
-      LIMIT 300`,
-    ...stores,
-    since,
+    `SELECT p.store_id, p.title, p.price_brl, p.original_price_brl, p.shipping_brl,
+            p.free_shipping, p.url, p.canonical_url, p.image, p.seller, p.rating,
+            p.reviews_count, p.in_stock, p.condition, p.model_code, p.source_strategy,
+            p.verified_at, p.updated_at
+       FROM search_results sr
+       JOIN products p ON p.id = sr.product_id
+      WHERE sr.search_id = ?
+      ORDER BY p.price_brl ASC
+      LIMIT 400`,
+    searchId,
   )
 
   const products: Product[] = []

@@ -5,6 +5,7 @@ import { detectChallenge, detectSession } from '@hub/stores'
 function capture(overrides: Partial<RawCapture> = {}): RawCapture {
   return {
     storeId: 'amazon',
+    query: 'x',
     url: 'https://example.com.br/s?k=x',
     finalUrl: 'https://example.com.br/s?k=x',
     status: 200,

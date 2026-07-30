@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm'
-import { index, integer, real, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core'
+import { index, integer, primaryKey, real, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core'
 
 /**
  * SQLite is both the database and the job queue. One file, no broker, and a queue
@@ -106,6 +106,28 @@ export const jobs = sqliteTable(
   (t) => ({
     byClaim: index('jobs_claim_idx').on(t.status, t.lane, t.runAfter),
     byStore: index('jobs_store_idx').on(t.storeId, t.status),
+  }),
+)
+
+/**
+ * Which listings a search returned. Recorded rather than inferred from timestamps: a
+ * cache hit leaves updated_at alone, so a time-window query silently returned nothing.
+ */
+export const searchResults = sqliteTable(
+  'search_results',
+  {
+    searchId: integer('search_id')
+      .notNull()
+      .references(() => searches.id, { onDelete: 'cascade' }),
+    productId: integer('product_id')
+      .notNull()
+      .references(() => products.id, { onDelete: 'cascade' }),
+    storeId: text('store_id').notNull(),
+    position: integer('position').notNull().default(0),
+  },
+  (t) => ({
+    pk: primaryKey({ columns: [t.searchId, t.productId] }),
+    bySearch: index('search_results_search_idx').on(t.searchId),
   }),
 )
 
