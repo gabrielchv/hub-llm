@@ -91,3 +91,44 @@ describe('detectSession', () => {
     )
   })
 })
+
+describe('detectChallenge — landing URL', () => {
+  it('detects the Mercado Livre captcha wall, which looks like a normal page', () => {
+    // Observed live: HTTP 200, 75 KB of styled markup, title "Seguridad — Mercado Libre",
+    // no English or Portuguese block phrase anywhere. Only the URL gives it away.
+    const check = detectChallenge(
+      capture({
+        storeId: 'mercadolivre',
+        status: 200,
+        finalUrl: 'https://www.mercadolivre.com.br/captcha/wall?go_url=https%3A%2F%2Flista…&tid=8d',
+        html: bigPage('<h1>Seguridad</h1>'),
+      }),
+    )
+    expect(check.blocked).toBe(true)
+    expect(check.reason).toBe('challenge')
+  })
+
+  it('detects an account-verification redirect as a session problem', () => {
+    const check = detectChallenge(
+      capture({
+        finalUrl: 'https://www.mercadolivre.com.br/gz/account-verification?go=x',
+        html: bigPage(''),
+      }),
+    )
+    expect(check.reason).toBe('session_expired')
+  })
+
+  it('keeps query strings out of the reported detail', () => {
+    const check = detectChallenge(
+      capture({ finalUrl: 'https://x.com.br/captcha/wall?tid=secret', html: bigPage('') }),
+    )
+    expect(check.detail).not.toContain('secret')
+  })
+
+  it('does not flag a normal search URL', () => {
+    const check = detectChallenge(
+      capture({ finalUrl: 'https://lista.mercadolivre.com.br/tenis-vans', html: bigPage('') }),
+    )
+    expect(check.blocked).toBe(false)
+  })
+})

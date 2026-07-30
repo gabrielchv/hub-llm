@@ -128,11 +128,33 @@ function clampRating(n: number): number | null {
   return Math.min(5, Math.round(n * 10) / 10)
 }
 
-/** Read a dotted path out of a parsed JSON blob. Supports [n] array indexes. */
+/**
+ * Read a dotted path out of a parsed JSON blob. Supports `[n]` array indexes and a
+ * `*` wildcard that matches any single key.
+ *
+ * The wildcard exists for real cache-keyed blobs: Centauro ships its results under
+ * an SWR key that embeds the query itself —
+ * `props.pageProps.fallback['#term:"tenis-vans",storeId:"",…'].products` — so
+ * `props.pageProps.fallback.*.products` is the only way to declare it without
+ * hard-coding a search term. It resolves to the first matching key whose remaining
+ * path exists, keeping the read declared rather than heuristic.
+ */
 export function atPath(root: unknown, path: string): unknown {
   if (path === '') return root
   let cur: unknown = root
-  for (const rawSeg of path.split('.')) {
+  const segments = path.split('.')
+  for (let si = 0; si < segments.length; si += 1) {
+    const rawSeg = segments[si] ?? ''
+    if (rawSeg === '*') {
+      if (cur === null || typeof cur !== 'object') return undefined
+      const rest = segments.slice(si + 1).join('.')
+      const values = Array.isArray(cur) ? cur : Object.values(cur as Record<string, unknown>)
+      for (const value of values) {
+        const found = rest === '' ? value : atPath(value, rest)
+        if (found !== undefined) return found
+      }
+      return undefined
+    }
     const m = rawSeg.match(/^([^[\]]*)((\[\d+\])*)$/)
     if (!m) return undefined
     const key = m[1] ?? ''

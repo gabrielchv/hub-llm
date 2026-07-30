@@ -1,7 +1,12 @@
 import { STORE_IDS, type StoreId } from '@hub/schema'
 import type { StoreAdapter } from './types.js'
 import { amazon } from './stores/amazon.js'
+import { americanas } from './stores/americanas.js'
+import { centauro } from './stores/centauro.js'
+import { enjoei } from './stores/enjoei.js'
 import { kabum } from './stores/kabum.js'
+import { mercadolivre } from './stores/mercadolivre.js'
+import { olx } from './stores/olx.js'
 
 /**
  * Implemented store adapters.
@@ -13,7 +18,12 @@ import { kabum } from './stores/kabum.js'
  */
 export const REGISTRY: Record<string, StoreAdapter> = {
   [amazon.id]: amazon,
+  [americanas.id]: americanas,
+  [centauro.id]: centauro,
+  [enjoei.id]: enjoei,
   [kabum.id]: kabum,
+  [mercadolivre.id]: mercadolivre,
+  [olx.id]: olx,
 }
 
 export function allStores(): StoreAdapter[] {

@@ -37,10 +37,23 @@ export interface SelectorsConfig {
   }
   /** Text that marks a used listing, e.g. "usado". */
   usedMarker?: RegExp
+  /** Condition every listing on this store has, when the catalogue is uniform. */
+  fixedCondition?: Condition
   /** Text that marks free shipping, e.g. /frete gr[áa]tis/i. */
   freeShippingMarker?: RegExp
   /** Skip cards whose text matches (sponsored placements, category tiles). */
   skipMarker?: RegExp
+  /**
+   * Rewrite the extracted href into a stable listing URL.
+   *
+   * Needed where a store links through a click tracker. Mercado Livre serves
+   * `click1.mercadolivre.com.br/mclics/clicks/external/...` for promoted results, which
+   * carries no stable product identity — two different products can differ only inside
+   * an opaque signed blob, so canonical-URL dedupe and price history would both be
+   * wrong. Returning null drops the record rather than storing a URL that cannot be
+   * trusted as an identity.
+   */
+  urlTransform?: (href: string) => string | null
 }
 
 /**
@@ -77,13 +90,17 @@ export function selectors(config: SelectorsConfig): Reader {
 
         const title = pick($, card, config.fields.title)
         const price = pick($, card, config.fields.price)
-        const url = pick($, card, config.fields.url)
+        const rawUrl = pick($, card, config.fields.url)
+        const url =
+          rawUrl === null ? null : config.urlTransform ? config.urlTransform(rawUrl) : rawUrl
 
         // Category tiles and banners match the card selector but carry no price.
         if (title === null && price === null) return
 
-        let condition: Condition | null = null
-        if (config.usedMarker) condition = config.usedMarker.test(cardText) ? 'used' : 'new'
+        let condition: Condition | null = config.fixedCondition ?? null
+        if (condition === null && config.usedMarker) {
+          condition = config.usedMarker.test(cardText) ? 'used' : 'new'
+        }
 
         const freeShipping = config.freeShippingMarker
           ? config.freeShippingMarker.test(cardText) || null

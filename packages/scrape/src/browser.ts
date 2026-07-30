@@ -103,9 +103,13 @@ export class BrowserPool {
     const userDataDir = join(this.opts.profilesDir, storeId)
     await mkdir(userDataDir, { recursive: true })
 
+    const headless = this.opts.headless ?? true
     const context = await chromium.launchPersistentContext(userDataDir, {
-      headless: this.opts.headless ?? true,
-      viewport: { width: 1366, height: 900 },
+      headless,
+      // A headed browser reporting a fixed viewport that disagrees with its real window
+      // is itself a signal. Observed: OLX behind Cloudflare 403s with a forced viewport
+      // and passes with `null`, which uses the actual window size.
+      viewport: headless ? { width: 1366, height: 900 } : null,
       locale: 'pt-BR',
       timezoneId: 'America/Sao_Paulo',
       args: CHROME_ARGS,

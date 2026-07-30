@@ -1,0 +1,75 @@
+{
+  "storeId": "enjoei",
+  "capturedAt": "2026-07-30T12:42:12.854Z",
+  "verdict": {
+    "status": "ok",
+    "reason": null,
+    "detail": null,
+    "resultCount": 35,
+    "nullRates": {
+      "title": 0,
+      "priceBrl": 0,
+      "url": 0
+    }
+  },
+  "productCount": 35,
+  "sample": [
+    {
+      "storeId": "enjoei",
+      "title": "tênis vans x onepiece sk8-hi 41",
+      "priceBrl": 901,
+      "originalPriceBrl": 999,
+      "shippingBrl": null,
+      "freeShipping": null,
+      "url": "https://www.enjoei.com.br/p/tenis-vans-x-onepiece-sk8-hi-41-144836903?rsid=03aab06e-8119-43e0-9642-99f089daef27-1785414452933&rsp=1&rspix=1",
+      "canonicalUrl": "https://www.enjoei.com.br/p/tenis-vans-x-onepiece-sk8-hi-41-144836903?rsid=03aab06e-8119-43e0-9642-99f089daef27-1785414452933&rsp=1&rspix=1",
+      "image": "https://photos.enjoei.com.br/public/300x300/czM6Ly9waG90b3MuZW5qb2VpLmNvbS5ici9wcm9kdWN0cy8xMjc4Mzk2NS80ZTJiMmM1ZDM0ZTYzMWYyOTdmMjAzM2VmZWI5ODhlMC5qcGc",
+      "seller": "vans",
+      "rating": null,
+      "reviewsCount": null,
+      "inStock": null,
+      "condition": "used",
+      "modelCode": "SK8-HI",
+      "sourceStrategy": "selectors",
+      "capturedAt": "2026-07-30T12:42:12.854Z"
+    },
+    {
+      "storeId": "enjoei",
+      "title": "tênis vans masculino preto",
+      "priceBrl": 150,
+      "originalPriceBrl": null,
+      "shippingBrl": null,
+      "freeShipping": null,
+      "url": "https://www.enjoei.com.br/p/tenis-vans-masculino-preto-147454125?rsid=03aab06e-8119-43e0-9642-99f089daef27-1785414452933&rsp=1&rspix=2",
+      "canonicalUrl": "https://www.enjoei.com.br/p/tenis-vans-masculino-preto-147454125?rsid=03aab06e-8119-43e0-9642-99f089daef27-1785414452933&rsp=1&rspix=2",
+      "image": "https://photos.enjoei.com.br/public/300x300/czM6Ly9waG90b3MuZW5qb2VpLmNvbS5ici9wcm9kdWN0cy8xMTkyODgvMGVlZWY4Zjk5Mzk3Yzk4ZjFiNzY3YzFlN2Y5MzU3ZjguanBn",
+      "seller": "vans",
+      "rating": null,
+      "reviewsCount": null,
+      "inStock": null,
+      "condition": "used",
+      "modelCode": null,
+      "sourceStrategy": "selectors",
+      "capturedAt": "2026-07-30T12:42:12.854Z"
+    },
+    {
+      "storeId": "enjoei",
+      "title": "tênis vans old skool floral 38",
+      "priceBrl": 360,
+      "originalPriceBrl": 399,
+      "shippingBrl": null,
+      "freeShipping": null,
+      "url": "https://www.enjoei.com.br/p/tenis-vans-old-skool-floral-38-146400569?rsid=03aab06e-8119-43e0-9642-99f089daef27-1785414452933&rsp=1&rspix=3",
+      "canonicalUrl": "https://www.enjoei.com.br/p/tenis-vans-old-skool-floral-38-146400569?rsid=03aab06e-8119-43e0-9642-99f089daef27-1785414452933&rsp=1&rspix=3",
+      "image": "https://photos.enjoei.com.br/public/300x300/czM6Ly9waG90b3MuZW5qb2VpLmNvbS5ici9wcm9kdWN0cy8xMjc4Mzk2NS9hMGM2N2QxMjZlOTRhZWYwNTY4NDkyYTg5YjFjZWViNy5qcGc",
+      "seller": "vans",
+      "rating": null,
+      "reviewsCount": null,
+      "inStock": null,
+      "condition": "used",
+      "modelCode": null,
+      "sourceStrategy": "selectors",
+      "capturedAt": "2026-07-30T12:42:12.854Z"
+    }
+  ]
+}

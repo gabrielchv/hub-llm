@@ -45,6 +45,9 @@ importers:
       '@hub/stores':
         specifier: workspace:*
         version: link:../../packages/stores
+      drizzle-orm:
+        specifier: ^0.38.4
+        version: 0.38.4(@types/better-sqlite3@7.6.13)(better-sqlite3@11.10.0)
       zod:
         specifier: ^3.24.1
         version: 3.25.76

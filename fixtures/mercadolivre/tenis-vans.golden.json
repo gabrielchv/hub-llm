@@ -1,0 +1,75 @@
+{
+  "storeId": "mercadolivre",
+  "capturedAt": "2026-07-30T12:41:00.329Z",
+  "verdict": {
+    "status": "ok",
+    "reason": null,
+    "detail": null,
+    "resultCount": 55,
+    "nullRates": {
+      "title": 0,
+      "priceBrl": 0,
+      "url": 0
+    }
+  },
+  "productCount": 55,
+  "sample": [
+    {
+      "storeId": "mercadolivre",
+      "title": "Tênis Vans Ultrarange Vr3 Neo True White Unissex",
+      "priceBrl": 129.3,
+      "originalPriceBrl": 431,
+      "shippingBrl": 0,
+      "freeShipping": true,
+      "url": "https://produto.mercadolivre.com.br/MLB-4788732145",
+      "canonicalUrl": "https://produto.mercadolivre.com.br/MLB-4788732145",
+      "image": "https://http2.mlstatic.com/D_Q_NP_2X_712152-MLB113397433771_062026-E-tnis-vans-ultrarange-vr3-neo-true-white-unissex.webp",
+      "seller": "VANS",
+      "rating": 4.4,
+      "reviewsCount": null,
+      "inStock": null,
+      "condition": "new",
+      "modelCode": null,
+      "sourceStrategy": "selectors",
+      "capturedAt": "2026-07-30T12:41:00.329Z"
+    },
+    {
+      "storeId": "mercadolivre",
+      "title": "Tênis Vans Ultrarange Neo Vr3 Casual Unissex",
+      "priceBrl": 115.33,
+      "originalPriceBrl": 349.5,
+      "shippingBrl": 0,
+      "freeShipping": true,
+      "url": "https://produto.mercadolivre.com.br/MLB-6824768724",
+      "canonicalUrl": "https://produto.mercadolivre.com.br/MLB-6824768724",
+      "image": "https://http2.mlstatic.com/D_Q_NP_2X_931186-MLB111077047686_052026-E-tnis-vans-ultrarange-neo-vr3-casual-unissex.webp",
+      "seller": "VANS",
+      "rating": 4.4,
+      "reviewsCount": null,
+      "inStock": null,
+      "condition": "new",
+      "modelCode": null,
+      "sourceStrategy": "selectors",
+      "capturedAt": "2026-07-30T12:41:00.329Z"
+    },
+    {
+      "storeId": "mercadolivre",
+      "title": "Tênis Vans Knu Skool Black White",
+      "priceBrl": 132,
+      "originalPriceBrl": 349.9,
+      "shippingBrl": 0,
+      "freeShipping": true,
+      "url": "https://produto.mercadolivre.com.br/MLB-4581697993",
+      "canonicalUrl": "https://produto.mercadolivre.com.br/MLB-4581697993",
+      "image": "https://http2.mlstatic.com/D_Q_NP_2X_958693-MLB109995141067_042026-E-tnis-vans-knu-skool-black-white.webp",
+      "seller": "VANS",
+      "rating": 4.2,
+      "reviewsCount": null,
+      "inStock": null,
+      "condition": "new",
+      "modelCode": null,
+      "sourceStrategy": "selectors",
+      "capturedAt": "2026-07-30T12:41:00.329Z"
+    }
+  ]
+}

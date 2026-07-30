@@ -55,6 +55,22 @@ const TINY_PAGE_BYTES = 15_000
  */
 const MAX_BLOCK_PAGE_BYTES = 60_000
 
+/**
+ * Where a store parks a blocked visitor. Checking the final URL catches challenges that
+ * markup checks miss: Mercado Livre answers HTTP 200 with a 75 KB fully-styled page at
+ * /captcha/wall, which contains none of the usual English or Portuguese block phrases
+ * and would otherwise be read as a layout change.
+ */
+const BLOCK_PATHS: Array<[RegExp, BrokenReason]> = [
+  [/\/captcha(\/|\b)/i, 'challenge'],
+  [/\/challenge(\/|\b)/i, 'challenge'],
+  [/\/(?:security|seguranca|seguridad)-?(?:check|wall)/i, 'challenge'],
+  [/\/blocked(\/|\b)/i, 'blocked'],
+  [/account-verification/i, 'session_expired'],
+  [/\/login(\/|\?|$)/i, 'session_expired'],
+  [/\/signin(\/|\?|$)/i, 'session_expired'],
+]
+
 const LOGIN_WALL_MARKERS: RegExp[] = [
   /fa(ç|c)a login para continuar/i,
   /entre na sua conta para continuar/i,
@@ -74,6 +90,14 @@ export interface ChallengeCheck {
  */
 export function detectChallenge(capture: RawCapture): ChallengeCheck {
   const status = capture.status
+
+  // The landing URL is the strongest signal available and costs nothing to check.
+  const landed = capture.finalUrl || capture.url
+  for (const [re, reason] of BLOCK_PATHS) {
+    if (re.test(landed)) {
+      return { blocked: true, reason, detail: `redirected to ${redact(landed)}` }
+    }
+  }
 
   if (status === 401) return { blocked: true, reason: 'session_expired', detail: 'HTTP 401' }
   if (status === 403) return { blocked: true, reason: 'blocked', detail: 'HTTP 403' }
@@ -126,4 +150,10 @@ export function detectSession(html: string | null, marker: string | undefined): 
   const token = marker.replace(/^[.#[]/, '').replace(/[\]"'=].*$/, '')
   if (token.length < 3) return null
   return html.includes(token)
+}
+
+/** Keep query strings out of diagnostics: they can carry tokens. */
+function redact(url: string): string {
+  const cut = url.indexOf('?')
+  return cut < 0 ? url : `${url.slice(0, cut)}?…`
 }

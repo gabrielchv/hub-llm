@@ -1,0 +1,75 @@
+{
+  "storeId": "centauro",
+  "capturedAt": "2026-07-30T12:34:08.635Z",
+  "verdict": {
+    "status": "ok",
+    "reason": null,
+    "detail": null,
+    "resultCount": 28,
+    "nullRates": {
+      "title": 0,
+      "priceBrl": 0,
+      "url": 0
+    }
+  },
+  "productCount": 28,
+  "sample": [
+    {
+      "storeId": "centauro",
+      "title": "Tênis Feminino Vans Range BRZ",
+      "priceBrl": 309.99,
+      "originalPriceBrl": 399.99,
+      "shippingBrl": null,
+      "freeShipping": null,
+      "url": "https://www.centauro.com.br/tenis-feminino-vans-range-brz-9975GZ.html?cor=02",
+      "canonicalUrl": "https://www.centauro.com.br/tenis-feminino-vans-range-brz-9975GZ.html?cor=02",
+      "image": "https://imgcentauro-a.akamaihd.net/230x230/9975GZ02A2.jpg",
+      "seller": "Centauro",
+      "rating": null,
+      "reviewsCount": null,
+      "inStock": null,
+      "condition": "unknown",
+      "modelCode": null,
+      "sourceStrategy": "embeddedJson",
+      "capturedAt": "2026-07-30T12:34:08.635Z"
+    },
+    {
+      "storeId": "centauro",
+      "title": "Tênis Masculino Vans Range BRZ",
+      "priceBrl": 359.99,
+      "originalPriceBrl": 399.99,
+      "shippingBrl": null,
+      "freeShipping": null,
+      "url": "https://www.centauro.com.br/tenis-masculino-vans-range-brz-9975GW.html?cor=02",
+      "canonicalUrl": "https://www.centauro.com.br/tenis-masculino-vans-range-brz-9975GW.html?cor=02",
+      "image": "https://imgcentauro-a.akamaihd.net/230x230/9975GW02A2.jpg",
+      "seller": "Centauro",
+      "rating": null,
+      "reviewsCount": null,
+      "inStock": null,
+      "condition": "unknown",
+      "modelCode": null,
+      "sourceStrategy": "embeddedJson",
+      "capturedAt": "2026-07-30T12:34:08.635Z"
+    },
+    {
+      "storeId": "centauro",
+      "title": "Tênis Masculino Vans Range BRZ",
+      "priceBrl": 279.99,
+      "originalPriceBrl": 399.99,
+      "shippingBrl": null,
+      "freeShipping": null,
+      "url": "https://www.centauro.com.br/tenis-masculino-vans-range-brz-9975GW.html?cor=07",
+      "canonicalUrl": "https://www.centauro.com.br/tenis-masculino-vans-range-brz-9975GW.html?cor=07",
+      "image": "https://imgcentauro-a.akamaihd.net/230x230/9975GW07A2.jpg",
+      "seller": "Centauro",
+      "rating": null,
+      "reviewsCount": null,
+      "inStock": null,
+      "condition": "unknown",
+      "modelCode": null,
+      "sourceStrategy": "embeddedJson",
+      "capturedAt": "2026-07-30T12:34:08.635Z"
+    }
+  ]
+}

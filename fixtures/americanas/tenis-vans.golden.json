@@ -1,0 +1,75 @@
+{
+  "storeId": "americanas",
+  "capturedAt": "2026-07-30T12:32:01.284Z",
+  "verdict": {
+    "status": "ok",
+    "reason": null,
+    "detail": null,
+    "resultCount": 24,
+    "nullRates": {
+      "title": 0,
+      "priceBrl": 0,
+      "url": 0
+    }
+  },
+  "productCount": 24,
+  "sample": [
+    {
+      "storeId": "americanas",
+      "title": "Kit de Tênis de Mesa Vollo com 2 Raquetes Rede e Bolas 40mm",
+      "priceBrl": 33.99,
+      "originalPriceBrl": null,
+      "shippingBrl": null,
+      "freeShipping": null,
+      "url": "https://www.americanas.com.br/kit-ping-pong-7491670863/p",
+      "canonicalUrl": "https://www.americanas.com.br/kit-ping-pong-7491670863/p",
+      "image": "https://americanas.vtexassets.com/arquivos/ids/590378/7491670863_1_xlarge.jpg?v=638750845030830000",
+      "seller": null,
+      "rating": 5,
+      "reviewsCount": 1,
+      "inStock": null,
+      "condition": "unknown",
+      "modelCode": null,
+      "sourceStrategy": "selectors",
+      "capturedAt": "2026-07-30T12:32:01.284Z"
+    },
+    {
+      "storeId": "americanas",
+      "title": "Tênis Casual Pimpolho Comfort Fase 3 Têxtil Menino Azul Marinho 23",
+      "priceBrl": 49.9,
+      "originalPriceBrl": null,
+      "shippingBrl": null,
+      "freeShipping": null,
+      "url": "https://www.americanas.com.br/tenis-pimpolho-comfort-fase-3-az-mho-3145085789/p",
+      "canonicalUrl": "https://www.americanas.com.br/tenis-pimpolho-comfort-fase-3-az-mho-3145085789/p",
+      "image": "https://americanas.vtexassets.com/arquivos/ids/548975/3145085797_1_xlarge.jpg?v=638750837396470000",
+      "seller": null,
+      "rating": 0,
+      "reviewsCount": 0,
+      "inStock": null,
+      "condition": "unknown",
+      "modelCode": null,
+      "sourceStrategy": "selectors",
+      "capturedAt": "2026-07-30T12:32:01.284Z"
+    },
+    {
+      "storeId": "americanas",
+      "title": "Kit de Tênis de Mesa Vollo com 2 Raquetes e 3 Bolas 40mm Madeira e Borracha",
+      "priceBrl": 69.99,
+      "originalPriceBrl": null,
+      "shippingBrl": null,
+      "freeShipping": null,
+      "url": "https://www.americanas.com.br/kit-tenis-de-mesa-ping-pong-com-raquetes-e-3-bolas-bel-11784422/p",
+      "canonicalUrl": "https://www.americanas.com.br/kit-tenis-de-mesa-ping-pong-com-raquetes-e-3-bolas-bel-11784422/p",
+      "image": "https://americanas.vtexassets.com/arquivos/ids/512368/11784422_1_xlarge.jpg?v=638750830306470000",
+      "seller": null,
+      "rating": 2,
+      "reviewsCount": 1,
+      "inStock": null,
+      "condition": "unknown",
+      "modelCode": null,
+      "sourceStrategy": "selectors",
+      "capturedAt": "2026-07-30T12:32:01.284Z"
+    }
+  ]
+}

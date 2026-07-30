@@ -1,0 +1,75 @@
+{
+  "storeId": "olx",
+  "capturedAt": "2026-07-30T12:34:52.341Z",
+  "verdict": {
+    "status": "ok",
+    "reason": null,
+    "detail": null,
+    "resultCount": 50,
+    "nullRates": {
+      "title": 0,
+      "priceBrl": 0,
+      "url": 0
+    }
+  },
+  "productCount": 50,
+  "sample": [
+    {
+      "storeId": "olx",
+      "title": "Tênis Vans Disney Rei Leão tm42",
+      "priceBrl": 1499,
+      "originalPriceBrl": null,
+      "shippingBrl": 0,
+      "freeShipping": true,
+      "url": "https://rj.olx.com.br/rio-de-janeiro-e-regiao/calcados/tenis-vans-disney-rei-leao-tm42-1509659191",
+      "canonicalUrl": "https://rj.olx.com.br/rio-de-janeiro-e-regiao/calcados/tenis-vans-disney-rei-leao-tm42-1509659191",
+      "image": "https://img.olx.com.br/thumbs700x500/22/228648291671165.webp",
+      "seller": null,
+      "rating": null,
+      "reviewsCount": null,
+      "inStock": null,
+      "condition": "new",
+      "modelCode": null,
+      "sourceStrategy": "selectors",
+      "capturedAt": "2026-07-30T12:34:52.341Z"
+    },
+    {
+      "storeId": "olx",
+      "title": "Tênis Vans Premium Old Skool Efron Danzig novo EDIÇÃO LIMITADA",
+      "priceBrl": 990,
+      "originalPriceBrl": null,
+      "shippingBrl": 0,
+      "freeShipping": true,
+      "url": "https://pr.olx.com.br/regiao-de-curitiba-e-paranagua/calcados/tenis-vans-premium-old-skool-efron-danzig-novo-edicao-limitada-1510501904",
+      "canonicalUrl": "https://pr.olx.com.br/regiao-de-curitiba-e-paranagua/calcados/tenis-vans-premium-old-skool-efron-danzig-novo-edicao-limitada-1510501904",
+      "image": "https://img.olx.com.br/thumbs700x500/99/996622292130344.webp",
+      "seller": null,
+      "rating": null,
+      "reviewsCount": null,
+      "inStock": null,
+      "condition": "new",
+      "modelCode": null,
+      "sourceStrategy": "selectors",
+      "capturedAt": "2026-07-30T12:34:52.341Z"
+    },
+    {
+      "storeId": "olx",
+      "title": "Tênis Vans Curren Caples",
+      "priceBrl": 360,
+      "originalPriceBrl": null,
+      "shippingBrl": 0,
+      "freeShipping": true,
+      "url": "https://sp.olx.com.br/grande-campinas/calcados/tenis-vans-curren-caples-1511082107",
+      "canonicalUrl": "https://sp.olx.com.br/grande-campinas/calcados/tenis-vans-curren-caples-1511082107",
+      "image": "https://img.olx.com.br/thumbs700x500/46/466679530435226.webp",
+      "seller": null,
+      "rating": null,
+      "reviewsCount": null,
+      "inStock": null,
+      "condition": "new",
+      "modelCode": null,
+      "sourceStrategy": "selectors",
+      "capturedAt": "2026-07-30T12:34:52.341Z"
+    }
+  ]
+}
