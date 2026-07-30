@@ -32,8 +32,7 @@ export const amazon = defineStore({
     selectors({
       container: 'div.s-main-slot, div.s-search-results',
       card: 'div[data-component-type="s-search-result"]',
-      // Sponsored placements repeat organic listings and skew ranking.
-      skipMarker: /\bPatrocinado\b/i,
+
       fields: {
         // The product h2 carries the full name on aria-label; the other h2 in a card
         // is the brand line, so reading text would yield "Vans" instead of the title.
@@ -53,6 +52,9 @@ export const amazon = defineStore({
     }),
     jsonLd(),
   ],
+  // Sponsored placements are not results: for "ssd 1tb nvme" they were returning phone
+  // cases and heatsinks, which then ranked as the cheapest offers. Verified live.
+  rejectTitle: /^an[úu]ncio patrocinado/i,
   expect: { minResults: 5, required: ['title', 'priceBrl', 'url'] },
   notes:
     'Verified over plain HTTP from a residential BR IP. No login, ever. ' +

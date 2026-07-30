@@ -16,7 +16,8 @@
     "fixtures:record": "tsx apps/worker/src/cli/record-fixture.ts",
     "worker": "tsx apps/worker/src/main.ts",
     "web": "pnpm --filter @hub/web dev",
-    "browser:install": "playwright install chromium"
+    "browser:install": "playwright install chromium",
+    "fixtures:regold": "tsx apps/worker/src/cli/regold.ts"
   },
   "devDependencies": {
     "@types/node": "^24.3.0",

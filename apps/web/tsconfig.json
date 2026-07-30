@@ -1,0 +1,21 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "jsx": "preserve",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "allowJs": true,
+    "incremental": true,
+    "plugins": [{ "name": "next" }],
+    "paths": {
+      "@hub/schema": ["../../packages/schema/src/index.ts"],
+      "@hub/db": ["../../packages/db/src/index.ts"],
+      "@hub/stores": ["../../packages/stores/src/index.ts"],
+      "@hub/match": ["../../packages/match/src/index.ts"],
+      "@hub/agents": ["../../packages/agents/src/index.ts"],
+      "@hub/llm": ["../../packages/llm/src/index.ts"],
+      "@hub/config": ["../../packages/config/src/index.ts"]
+    }
+  },
+  "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts"],
+  "exclude": ["node_modules"]
+}

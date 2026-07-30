@@ -71,11 +71,13 @@ export function readCapture(store: StoreAdapter, capture: RawCapture): ParseResu
     const output = reader.run({ capture, store })
     diagnostics.push(`${reader.describe}: ${output.diagnostics.join('; ')}`)
 
-    const { products, nullRates } = normalizeRecords(output.records, {
+    const { products, nullRates, rejected } = normalizeRecords(output.records, {
       capture,
       strategy: output.strategy,
       required: store.expect.required,
+      rejectTitle: store.rejectTitle,
     })
+    if (rejected > 0) diagnostics.push(`${reader.describe}: rejected ${rejected} by title rule`)
     const verdict = computeVerdict({
       resultCount: products.length,
       nullRates,

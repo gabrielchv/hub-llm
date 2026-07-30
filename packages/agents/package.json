@@ -1,0 +1,17 @@
+{
+  "name": "@hub/agents",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@hub/config": "workspace:*",
+    "@hub/llm": "workspace:*",
+    "@hub/match": "workspace:*",
+    "@hub/schema": "workspace:*",
+    "@hub/stores": "workspace:*",
+    "zod": "^3.24.1"
+  }
+}

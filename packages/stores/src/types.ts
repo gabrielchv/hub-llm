@@ -91,6 +91,15 @@ export interface StoreAdapter {
   ready?: string
   /** Infinite-scroll stores need scripted scrolling before capture. */
   scroll?: boolean
+  /**
+   * Titles that are not results. Applied centrally to every reader's output, so a
+   * fallback reader cannot let through what the primary filters out.
+   *
+   * Sponsored placements are the case that matters: Amazon prefixes them
+   * "Anúncio patrocinado – " and they are frequently accessories rather than the product
+   * searched for, so ranking them as offers makes the cheapest result a phone case.
+   */
+  rejectTitle?: RegExp
   /** One reader, or a primary plus explicit fallbacks. Never an implicit ladder. */
   read: Reader[]
   expect: StoreExpectation

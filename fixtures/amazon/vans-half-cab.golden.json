@@ -5,14 +5,14 @@
     "status": "ok",
     "reason": null,
     "detail": null,
-    "resultCount": 16,
+    "resultCount": 15,
     "nullRates": {
       "title": 0,
       "priceBrl": 0.059,
       "url": 0
     }
   },
-  "productCount": 16,
+  "productCount": 15,
   "sample": [
     {
       "storeId": "amazon",

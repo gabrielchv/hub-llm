@@ -10,6 +10,7 @@ export default defineConfig({
       '@hub/db': r('./packages/db/src/index.ts'),
       '@hub/stores': r('./packages/stores/src/index.ts'),
       '@hub/scrape': r('./packages/scrape/src/index.ts'),
+      '@hub/match': r('./packages/match/src/index.ts'),
       '@hub/llm': r('./packages/llm/src/index.ts'),
       '@hub/agents': r('./packages/agents/src/index.ts'),
       '@hub/config': r('./packages/config/src/index.ts'),

@@ -15,16 +15,27 @@ import type { RawRecord, StoreExpectation } from './types.js'
 
 const DEFAULT_MAX_NULL_RATE = 0.2
 /**
- * Default relevance floor. Marketplaces legitimately mix in related items, so this is
- * deliberately lenient: it is here to catch a wholly wrong list, not to police ranking.
+ * Default relevance floor, deliberately very low.
+ *
+ * Calibrated against live data rather than intuition. A first attempt at 0.3 marked
+ * Amazon BR broken for "vans half cab": it returned 16 valid listings of which only 5
+ * mentioned the query at all, because it pads thin stock with substitute skate shoes.
+ * That is poor stock, not a broken store, and failing it would have been a false alarm.
+ *
+ * This gate exists only to catch a store answering a *different question* — a search
+ * URL that redirected to a homepage or a promotions endpoint, which scores 0. The
+ * stronger, threshold-free version of that check is the two-query distinctness test in
+ * verify:stores, which compares result sets across unrelated queries.
  */
-const DEFAULT_MIN_RELEVANCE = 0.3
+const DEFAULT_MIN_RELEVANCE = 0.05
 
 export interface NormalizeResult {
   products: Product[]
   /** Fraction of raw records missing each required field. */
   nullRates: Record<string, number>
   dropped: number
+  /** Records discarded by the store's rejectTitle rule, e.g. sponsored placements. */
+  rejected: number
 }
 
 /**
@@ -38,6 +49,8 @@ export function normalizeRecords(
     capture: RawCapture
     strategy: ReadStrategy
     required: Array<keyof Product>
+    /** Titles to drop outright, e.g. sponsored placements. */
+    rejectTitle?: RegExp
   },
 ): NormalizeResult {
   const { capture, strategy, required } = opts
@@ -46,8 +59,13 @@ export function normalizeRecords(
   const missing: Record<string, number> = {}
   for (const field of required) missing[field] = 0
 
+  let rejected = 0
   for (const rec of records) {
     const title = tidy(rec.title ?? null)
+    if (title !== null && opts.rejectTitle?.test(title) === true) {
+      rejected += 1
+      continue
+    }
     const priceBrl = parseBrl(rec.price)
     const url = tidy(rec.url ?? null)
     const absolute = url === null ? null : safeAbsolute(url, base)
@@ -104,6 +122,7 @@ export function normalizeRecords(
     products: deduped,
     nullRates,
     dropped: records.length - deduped.length,
+    rejected,
   }
 }
 

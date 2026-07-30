@@ -21,9 +21,12 @@ export function openDb(url: string): Db {
   if (url !== ':memory:') mkdirSync(dirname(url), { recursive: true })
   const sqlite = new Database(url)
   for (const statement of DDL) sqlite.exec(statement)
-  const db = drizzle(sqlite, { schema }) as Db
+  // $raw exposes the underlying handle for the handful of places that need real SQL
+  // (PRAGMA introspection, UPSERT, correlated subqueries). Attached non-enumerably so
+  // it never shows up in logs or serialisation.
+  const db = drizzle(sqlite, { schema })
   Object.defineProperty(db, '$raw', { value: sqlite, enumerable: false })
-  return db
+  return db as unknown as Db
 }
 
 /** ISO-8601 with milliseconds, matching the SQLite defaults in the DDL. */

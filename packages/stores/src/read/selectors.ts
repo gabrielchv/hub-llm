@@ -126,19 +126,14 @@ export function selectors(config: SelectorsConfig): Reader {
   }
 }
 
-function opt(
-  $: cheerio.CheerioAPI,
-  card: cheerio.Cheerio<never>,
-  spec: FieldSpec | undefined,
-): string | null {
+/** Cheerio's element generic differs across its own APIs; one alias keeps this readable. */
+type Card = cheerio.Cheerio<never> | ReturnType<cheerio.CheerioAPI>
+
+function opt($: cheerio.CheerioAPI, card: Card, spec: FieldSpec | undefined): string | null {
   return spec === undefined ? null : pick($, card, spec)
 }
 
-function pick(
-  $: cheerio.CheerioAPI,
-  card: cheerio.Cheerio<never>,
-  spec: FieldSpec,
-): string | null {
+function pick($: cheerio.CheerioAPI, card: Card, spec: FieldSpec): string | null {
   if (spec.any) {
     for (const alt of spec.any) {
       const value = pick($, card, alt)
