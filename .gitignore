@@ -1,0 +1,41 @@
+# --- secrets: never commit ---
+.env
+.env.*
+!.env.example
+searxng-settings.yml
+caddy/data/
+caddy/config/
+
+# --- live marketplace sessions: secret material ---
+profiles/
+apps/worker/profiles/
+scraper/profiles/
+
+# --- data ---
+data/
+*.db
+*.db-shm
+*.db-wal
+
+# --- build output ---
+node_modules/
+dist/
+.next/
+out/
+*.tsbuildinfo
+coverage/
+
+# --- generated artifacts, not source ---
+graphify-out/
+docs/research/graphify-out/
+scraper/cache/
+scraper/__pycache__/
+**/__pycache__/
+*.pyc
+
+# --- captures may contain account identifiers; only scrubbed fixtures are committed ---
+fixtures/**/*.raw.json
+
+# --- os / editor ---
+.DS_Store
+*.swp

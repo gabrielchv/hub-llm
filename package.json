@@ -1,0 +1,36 @@
+{
+  "name": "hub-llm",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.15.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc -b tsconfig.json",
+    "db:migrate": "tsx packages/db/src/migrate.ts",
+    "verify:stores": "tsx apps/worker/src/cli/verify-stores.ts",
+    "seed:login": "tsx apps/worker/src/cli/seed-login.ts",
+    "fixtures:record": "tsx apps/worker/src/cli/record-fixture.ts",
+    "worker": "tsx apps/worker/src/main.ts",
+    "web": "pnpm --filter @hub/web dev",
+    "browser:install": "playwright install chromium"
+  },
+  "devDependencies": {
+    "@types/node": "^24.3.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.3",
+    "vitest": "^3.0.5"
+  },
+  "dependencies": {
+    "patchright": "^1.61.1",
+    "playwright": "^1.62.0"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "better-sqlite3"
+    ]
+  }
+}

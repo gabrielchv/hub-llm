@@ -1,0 +1,14 @@
+{
+  "name": "@hub/worker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@hub/db": "workspace:*",
+    "@hub/schema": "workspace:*",
+    "@hub/scrape": "workspace:*",
+    "@hub/stores": "workspace:*",
+    "zod": "^3.24.1",
+    "@hub/config": "workspace:*"
+  }
+}

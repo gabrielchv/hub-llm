@@ -1,0 +1,75 @@
+{
+  "storeId": "kabum",
+  "capturedAt": "2026-07-30T12:24:08.132Z",
+  "verdict": {
+    "status": "ok",
+    "reason": null,
+    "detail": null,
+    "resultCount": 60,
+    "nullRates": {
+      "title": 0,
+      "priceBrl": 0,
+      "url": 0
+    }
+  },
+  "productCount": 60,
+  "sample": [
+    {
+      "storeId": "kabum",
+      "title": "SSD Sandisk SN350, 1TB, M.2 2280, PCIe, NVMe, Leitura: 2400MB/s e Gravação:1850MB/s, Verde - WDS100T2G0C",
+      "priceBrl": 949.99,
+      "originalPriceBrl": 1117.64,
+      "shippingBrl": 0,
+      "freeShipping": true,
+      "url": "https://www.kabum.com.br/produto/536953/ssd-sandisk-sn350-1tb-m-2-2280-pcie-nvme-leitura-2400mb-s-e-gravacao-1850mb-s-verde-wds100t2g0c",
+      "canonicalUrl": "https://www.kabum.com.br/produto/536953/ssd-sandisk-sn350-1tb-m-2-2280-pcie-nvme-leitura-2400mb-s-e-gravacao-1850mb-s-verde-wds100t2g0c",
+      "image": "https://images.kabum.com.br/produtos/fotos/536953/ssd-wd-green-1tb-sn350-m-2-2280-pcie-nvme-leitura-2400mb-s-e-gravacao-1850mb-s-verde-wds100t2g0c_1713354616_m.jpg",
+      "seller": "KaBuM!",
+      "rating": 4.8,
+      "reviewsCount": 94,
+      "inStock": true,
+      "condition": "unknown",
+      "modelCode": "WDS100T2G0C",
+      "sourceStrategy": "embeddedJson",
+      "capturedAt": "2026-07-30T12:24:08.132Z"
+    },
+    {
+      "storeId": "kabum",
+      "title": "SSD Kingston NV3, 1 TB, M.2 2280, PCIe 4.0 x4, NVMe, Leitura: 6000 MB/s, Gravação: 4000 MB/s, Azul - SNV3S/1000G",
+      "priceBrl": 999,
+      "originalPriceBrl": 1270.58,
+      "shippingBrl": 0,
+      "freeShipping": true,
+      "url": "https://www.kabum.com.br/produto/621162/ssd-kingston-nv3-1-tb-m-2-2280-pcie-4-0-x4-nvme-leitura-6000-mb-s-gravacao-4000-mb-s-azul-snv3s-1000g",
+      "canonicalUrl": "https://www.kabum.com.br/produto/621162/ssd-kingston-nv3-1-tb-m-2-2280-pcie-4-0-x4-nvme-leitura-6000-mb-s-gravacao-4000-mb-s-azul-snv3s-1000g",
+      "image": "https://images.kabum.com.br/produtos/fotos/621162/ssd-pcie-kingston-nv3-1-tb-m-2-2280-nvme-leitura-6000-mb-s-e-gravacao-4000-mb-s-snv3s-1000g_1726082185_m.jpg",
+      "seller": "KaBuM!",
+      "rating": 4.8,
+      "reviewsCount": 2431,
+      "inStock": true,
+      "condition": "unknown",
+      "modelCode": "SNV3S",
+      "sourceStrategy": "embeddedJson",
+      "capturedAt": "2026-07-30T12:24:08.132Z"
+    },
+    {
+      "storeId": "kabum",
+      "title": "SSD Sandisk Sdssda-1t00-g27, Plus, 1TB, Sata Iii 6gb/s, Leitura 535mb/s, Gravação 350mb/s",
+      "priceBrl": 759,
+      "originalPriceBrl": 843.33,
+      "shippingBrl": null,
+      "freeShipping": false,
+      "url": "https://www.kabum.com.br/produto/677925/ssd-sandisk-sdssda-1t00-g27-plus-1tb-sata-iii-6gb-s-leitura-535mb-s-gravacao-350mb-s",
+      "canonicalUrl": "https://www.kabum.com.br/produto/677925/ssd-sandisk-sdssda-1t00-g27-plus-1tb-sata-iii-6gb-s-leitura-535mb-s-gravacao-350mb-s",
+      "image": "https://images.kabum.com.br/produtos/fotos/sync_mirakl/677925/SSD-Sandisk-Sdssda-1t00-g27-Plus-1TB-Sata-Iii-6gb-s-Leitura-535mb-s-Grava-o-350mb-s_1732574702_m.jpg",
+      "seller": "Hadesinfo",
+      "rating": 0,
+      "reviewsCount": 0,
+      "inStock": true,
+      "condition": "unknown",
+      "modelCode": "SDSSDA-1T00-G27",
+      "sourceStrategy": "embeddedJson",
+      "capturedAt": "2026-07-30T12:24:08.132Z"
+    }
+  ]
+}

@@ -1,0 +1,205 @@
+import {
+  canonicalUrl,
+  extractModelCode,
+  normalizeTitle,
+  parseBrl,
+  parseCount,
+  parseRating,
+  tidy,
+  type Product,
+  type RawCapture,
+  type ReadStrategy,
+  type Verdict,
+} from '@hub/schema'
+import type { RawRecord, StoreExpectation } from './types.js'
+
+const DEFAULT_MAX_NULL_RATE = 0.2
+/**
+ * Default relevance floor. Marketplaces legitimately mix in related items, so this is
+ * deliberately lenient: it is here to catch a wholly wrong list, not to police ranking.
+ */
+const DEFAULT_MIN_RELEVANCE = 0.3
+
+export interface NormalizeResult {
+  products: Product[]
+  /** Fraction of raw records missing each required field. */
+  nullRates: Record<string, number>
+  dropped: number
+}
+
+/**
+ * Raw records to validated products. parseBrl is applied here and only here, so a
+ * price can never reach the database without passing the single authority — even
+ * when a reader already produced a number.
+ */
+export function normalizeRecords(
+  records: RawRecord[],
+  opts: {
+    capture: RawCapture
+    strategy: ReadStrategy
+    required: Array<keyof Product>
+  },
+): NormalizeResult {
+  const { capture, strategy, required } = opts
+  const base = capture.finalUrl || capture.url
+  const products: Product[] = []
+  const missing: Record<string, number> = {}
+  for (const field of required) missing[field] = 0
+
+  for (const rec of records) {
+    const title = tidy(rec.title ?? null)
+    const priceBrl = parseBrl(rec.price)
+    const url = tidy(rec.url ?? null)
+    const absolute = url === null ? null : safeAbsolute(url, base)
+
+    const candidate = {
+      title,
+      priceBrl,
+      url: absolute,
+    }
+
+    for (const field of required) {
+      const value = (candidate as Record<string, unknown>)[field]
+      if (value === null || value === undefined || value === '') {
+        missing[field] = (missing[field] ?? 0) + 1
+      }
+    }
+
+    // A product without a title, a price, or a link is not a product.
+    if (title === null || priceBrl === null || absolute === null) continue
+
+    const shippingBrl = parseBrl(rec.shipping)
+    const freeShipping =
+      rec.freeShipping ?? (shippingBrl !== null && shippingBrl === 0 ? true : null)
+
+    products.push({
+      storeId: capture.storeId,
+      title,
+      priceBrl,
+      originalPriceBrl: parseBrl(rec.originalPrice),
+      shippingBrl: freeShipping === true ? 0 : shippingBrl,
+      freeShipping,
+      url: absolute,
+      canonicalUrl: canonicalUrl(absolute),
+      image: tidy(rec.image ?? null),
+      seller: tidy(rec.seller ?? null),
+      rating: parseRating(rec.rating),
+      reviewsCount: parseCount(rec.reviewsCount),
+      inStock: rec.inStock ?? null,
+      condition: rec.condition ?? 'unknown',
+      modelCode: extractModelCode(title),
+      sourceStrategy: strategy,
+      capturedAt: capture.capturedAt,
+    })
+  }
+
+  const deduped = dedupeByCanonicalUrl(products)
+  const total = Math.max(records.length, 1)
+  const nullRates: Record<string, number> = {}
+  for (const field of required) {
+    nullRates[field] = round3((missing[field] ?? 0) / total)
+  }
+
+  return {
+    products: deduped,
+    nullRates,
+    dropped: records.length - deduped.length,
+  }
+}
+
+/** Same listing seen twice on a page (grid plus carousel) collapses to the cheapest. */
+function dedupeByCanonicalUrl(products: Product[]): Product[] {
+  const byUrl = new Map<string, Product>()
+  for (const p of products) {
+    const existing = byUrl.get(p.canonicalUrl)
+    if (existing === undefined || p.priceBrl < existing.priceBrl) {
+      byUrl.set(p.canonicalUrl, p)
+    }
+  }
+  return [...byUrl.values()]
+}
+
+/**
+ * Fraction of products whose title contains at least one meaningful query token.
+ *
+ * Guards against the failure a count check cannot see: a wrong search URL that
+ * redirects to a homepage or a promotions endpoint returns a full, well-formed,
+ * completely irrelevant product list. Observed live — a `?query=` URL on KaBuM!
+ * silently redirected to the homepage and yielded 15 valid promo products, and the
+ * store reported healthy while answering every query identically.
+ */
+export function queryRelevance(products: Product[], query: string): number {
+  if (products.length === 0) return 0
+  const tokens = normalizeTitle(query)
+    .split(' ')
+    .filter((t) => t.length >= 3)
+  if (tokens.length === 0) return 1
+  const hits = products.filter((p) => {
+    const title = normalizeTitle(p.title)
+    return tokens.some((t) => title.includes(t))
+  }).length
+  return round3(hits / products.length)
+}
+
+/**
+ * Decide the verdict from what the reader actually produced. This is the fail-loud
+ * mechanism: thin output is 'broken', not an empty market.
+ */
+export function computeVerdict(args: {
+  resultCount: number
+  nullRates: Record<string, number>
+  expect: StoreExpectation
+  /** Products and query, when available, enable the relevance gate. */
+  products?: Product[]
+  query?: string
+}): Verdict {
+  const { resultCount, nullRates, expect } = args
+  const maxNullRate = expect.maxNullRate ?? DEFAULT_MAX_NULL_RATE
+
+  if (resultCount < expect.minResults) {
+    return {
+      status: 'broken',
+      reason: 'layout_changed',
+      detail: `${resultCount} usable results, expected at least ${expect.minResults}`,
+      resultCount,
+      nullRates,
+    }
+  }
+
+  const minRelevance = expect.minQueryRelevance ?? DEFAULT_MIN_RELEVANCE
+  if (minRelevance > 0 && args.products !== undefined && (args.query ?? '') !== '') {
+    const relevance = queryRelevance(args.products, args.query as string)
+    if (relevance < minRelevance) {
+      return {
+        status: 'broken',
+        reason: 'irrelevant_results',
+        detail:
+          `${Math.round(relevance * 100)}% of ${resultCount} results match the query ` +
+          `"${args.query}" (need ${Math.round(minRelevance * 100)}%) — ` +
+          `the search URL may be redirecting or the wrong list is being read`,
+        resultCount,
+        nullRates,
+      }
+    }
+  }
+
+  const offenders = Object.entries(nullRates).filter(([, rate]) => rate > maxNullRate)
+  if (offenders.length > 0) {
+    const detail = offenders.map(([f, r]) => `${f} ${Math.round(r * 100)}% null`).join(', ')
+    return { status: 'degraded', reason: null, detail, resultCount, nullRates }
+  }
+
+  return { status: 'ok', reason: null, detail: null, resultCount, nullRates }
+}
+
+function safeAbsolute(href: string, base: string): string | null {
+  try {
+    return new URL(href, base).toString()
+  } catch {
+    return null
+  }
+}
+
+function round3(n: number): number {
+  return Math.round(n * 1000) / 1000
+}

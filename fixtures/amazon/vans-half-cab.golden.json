@@ -1,0 +1,75 @@
+{
+  "storeId": "amazon",
+  "capturedAt": "2026-07-30T12:24:10.248Z",
+  "verdict": {
+    "status": "ok",
+    "reason": null,
+    "detail": null,
+    "resultCount": 16,
+    "nullRates": {
+      "title": 0,
+      "priceBrl": 0.059,
+      "url": 0
+    }
+  },
+  "productCount": 16,
+  "sample": [
+    {
+      "storeId": "amazon",
+      "title": "TÊNIS SKATE UNISSEX DIVERSAS CORES EMBARCADERO II",
+      "priceBrl": 229.9,
+      "originalPriceBrl": null,
+      "shippingBrl": null,
+      "freeShipping": null,
+      "url": "https://www.amazon.com.br/UNISSEX-DIVERSAS-EMBARCADERO-NATURAL-Num%C3%A9rico/dp/B0DYPJZMZJ/ref=sr_1_2?dib=eyJ2IjoiMSJ9.rIWtG6gmCwhZv5LtlIwuf7HBtJRPA7saJpwo5wVd1eGjQW-gMogfEE0CtI8_yPu7LLufTIEkhttXsGp1oCwmEsJn-iRb8tPNt_u8TLjZm6cYAxHGpfjQyAzXFxA8llQEDNGX-kUBh1kvuQFHTJ-s03cliBXv4Aucxj6R8CItELo8sHPCP5YgF5OCYi7QUElV6-Wj3bGp2tZoB2o6_6WRYTrcbunrwUGcqi5ETiDuMZU.tstLkuhurSboS1k8hofMPBsQnTUjMLiKHxEHnFg8IJ0&dib_tag=se&keywords=vans+half+cab&qid=1785414249&sr=8-2&ufe=app_do%3Aamzn1.fos.fcd6d665-32ba-4479-9f21-b774e276a678",
+      "canonicalUrl": "https://www.amazon.com.br/UNISSEX-DIVERSAS-EMBARCADERO-NATURAL-Num%C3%A9rico/dp/B0DYPJZMZJ/ref=sr_1_2?dib=eyJ2IjoiMSJ9.rIWtG6gmCwhZv5LtlIwuf7HBtJRPA7saJpwo5wVd1eGjQW-gMogfEE0CtI8_yPu7LLufTIEkhttXsGp1oCwmEsJn-iRb8tPNt_u8TLjZm6cYAxHGpfjQyAzXFxA8llQEDNGX-kUBh1kvuQFHTJ-s03cliBXv4Aucxj6R8CItELo8sHPCP5YgF5OCYi7QUElV6-Wj3bGp2tZoB2o6_6WRYTrcbunrwUGcqi5ETiDuMZU.tstLkuhurSboS1k8hofMPBsQnTUjMLiKHxEHnFg8IJ0&dib_tag=se&keywords=vans+half+cab&qid=1785414249&sr=8-2&ufe=app_do%3Aamzn1.fos.fcd6d665-32ba-4479-9f21-b774e276a678",
+      "image": "https://m.media-amazon.com/images/I/61CTtreTKOL._AC_UL320_.jpg",
+      "seller": null,
+      "rating": 5,
+      "reviewsCount": 505,
+      "inStock": null,
+      "condition": "unknown",
+      "modelCode": null,
+      "sourceStrategy": "selectors",
+      "capturedAt": "2026-07-30T12:24:10.248Z"
+    },
+    {
+      "storeId": "amazon",
+      "title": "Tênis de skate masculino Snake",
+      "priceBrl": 964.98,
+      "originalPriceBrl": null,
+      "shippingBrl": null,
+      "freeShipping": null,
+      "url": "https://www.amazon.com.br/Etnies-T%C3%AAnis-skate-masculino-branco/dp/B0CP2FBDJN/ref=sr_1_3?dib=eyJ2IjoiMSJ9.rIWtG6gmCwhZv5LtlIwuf7HBtJRPA7saJpwo5wVd1eGjQW-gMogfEE0CtI8_yPu7LLufTIEkhttXsGp1oCwmEsJn-iRb8tPNt_u8TLjZm6cYAxHGpfjQyAzXFxA8llQEDNGX-kUBh1kvuQFHTJ-s03cliBXv4Aucxj6R8CItELo8sHPCP5YgF5OCYi7QUElV6-Wj3bGp2tZoB2o6_6WRYTrcbunrwUGcqi5ETiDuMZU.tstLkuhurSboS1k8hofMPBsQnTUjMLiKHxEHnFg8IJ0&dib_tag=se&keywords=vans+half+cab&qid=1785414249&sr=8-3&ufe=app_do%3Aamzn1.fos.95de73c3-5dda-43a7-bd1f-63af03b14751",
+      "canonicalUrl": "https://www.amazon.com.br/Etnies-T%C3%AAnis-skate-masculino-branco/dp/B0CP2FBDJN/ref=sr_1_3?dib=eyJ2IjoiMSJ9.rIWtG6gmCwhZv5LtlIwuf7HBtJRPA7saJpwo5wVd1eGjQW-gMogfEE0CtI8_yPu7LLufTIEkhttXsGp1oCwmEsJn-iRb8tPNt_u8TLjZm6cYAxHGpfjQyAzXFxA8llQEDNGX-kUBh1kvuQFHTJ-s03cliBXv4Aucxj6R8CItELo8sHPCP5YgF5OCYi7QUElV6-Wj3bGp2tZoB2o6_6WRYTrcbunrwUGcqi5ETiDuMZU.tstLkuhurSboS1k8hofMPBsQnTUjMLiKHxEHnFg8IJ0&dib_tag=se&keywords=vans+half+cab&qid=1785414249&sr=8-3&ufe=app_do%3Aamzn1.fos.95de73c3-5dda-43a7-bd1f-63af03b14751",
+      "image": "https://m.media-amazon.com/images/I/61eYPzz5K3L._AC_UL320_.jpg",
+      "seller": null,
+      "rating": 4.5,
+      "reviewsCount": 455,
+      "inStock": null,
+      "condition": "unknown",
+      "modelCode": null,
+      "sourceStrategy": "selectors",
+      "capturedAt": "2026-07-30T12:24:10.248Z"
+    },
+    {
+      "storeId": "amazon",
+      "title": "Calado de skate Etnies Jameson 2 Eco masculino",
+      "priceBrl": 346.68,
+      "originalPriceBrl": null,
+      "shippingBrl": null,
+      "freeShipping": null,
+      "url": "https://www.amazon.com.br/T%C3%AAnis-skate-masculino-Etnies-Jameson/dp/B07KRXNP5R/ref=sr_1_4?dib=eyJ2IjoiMSJ9.rIWtG6gmCwhZv5LtlIwuf7HBtJRPA7saJpwo5wVd1eGjQW-gMogfEE0CtI8_yPu7LLufTIEkhttXsGp1oCwmEsJn-iRb8tPNt_u8TLjZm6cYAxHGpfjQyAzXFxA8llQEDNGX-kUBh1kvuQFHTJ-s03cliBXv4Aucxj6R8CItELo8sHPCP5YgF5OCYi7QUElV6-Wj3bGp2tZoB2o6_6WRYTrcbunrwUGcqi5ETiDuMZU.tstLkuhurSboS1k8hofMPBsQnTUjMLiKHxEHnFg8IJ0&dib_tag=se&keywords=vans+half+cab&qid=1785414249&sr=8-4&ufe=app_do%3Aamzn1.fos.fcd6d665-32ba-4479-9f21-b774e276a678",
+      "canonicalUrl": "https://www.amazon.com.br/T%C3%AAnis-skate-masculino-Etnies-Jameson/dp/B07KRXNP5R/ref=sr_1_4?dib=eyJ2IjoiMSJ9.rIWtG6gmCwhZv5LtlIwuf7HBtJRPA7saJpwo5wVd1eGjQW-gMogfEE0CtI8_yPu7LLufTIEkhttXsGp1oCwmEsJn-iRb8tPNt_u8TLjZm6cYAxHGpfjQyAzXFxA8llQEDNGX-kUBh1kvuQFHTJ-s03cliBXv4Aucxj6R8CItELo8sHPCP5YgF5OCYi7QUElV6-Wj3bGp2tZoB2o6_6WRYTrcbunrwUGcqi5ETiDuMZU.tstLkuhurSboS1k8hofMPBsQnTUjMLiKHxEHnFg8IJ0&dib_tag=se&keywords=vans+half+cab&qid=1785414249&sr=8-4&ufe=app_do%3Aamzn1.fos.fcd6d665-32ba-4479-9f21-b774e276a678",
+      "image": "https://m.media-amazon.com/images/I/61wHCy1pblL._AC_UL320_.jpg",
+      "seller": null,
+      "rating": 4.4,
+      "reviewsCount": 445,
+      "inStock": null,
+      "condition": "unknown",
+      "modelCode": null,
+      "sourceStrategy": "selectors",
+      "capturedAt": "2026-07-30T12:24:10.248Z"
+    }
+  ]
+}

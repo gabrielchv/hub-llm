@@ -1,0 +1,16 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": {
+      "@hub/schema": ["packages/schema/src/index.ts"],
+      "@hub/db": ["packages/db/src/index.ts"],
+      "@hub/stores": ["packages/stores/src/index.ts"],
+      "@hub/scrape": ["packages/scrape/src/index.ts"],
+      "@hub/llm": ["packages/llm/src/index.ts"],
+      "@hub/agents": ["packages/agents/src/index.ts"],
+      "@hub/config": ["packages/config/src/index.ts"]
+    }
+  },
+  "include": ["packages/*/src/**/*.ts", "apps/worker/src/**/*.ts", "packages/*/test/**/*.ts"]
+}

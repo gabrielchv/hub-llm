@@ -1,0 +1,12 @@
+{
+  "name": "@hub/scrape",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "dependencies": {
+    "@hub/schema": "workspace:*",
+    "@hub/stores": "workspace:*",
+    "patchright": "^1.61.1"
+  }
+}
