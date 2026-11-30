@@ -39,3 +39,6 @@ fixtures/**/*.raw.json
 # --- os / editor ---
 .DS_Store
 *.swp
+
+# SearXNG settings backups carry the instance secret_key.
+searxng-settings.yml*
