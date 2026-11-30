@@ -1,3 +1,4 @@
+import { spawn, type ChildProcess } from 'node:child_process'
 import { mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { RawCapture, StoreId } from '@hub/schema'
@@ -5,29 +6,79 @@ import type { ApiRequest, StoreAdapter } from '@hub/stores'
 import { CookieJar } from './cookies.js'
 
 /**
- * The escalation path: a real Chromium with a persistent per-store profile.
+ * The escalation path: a real Chrome with a persistent per-store profile.
  *
- * Only one context is open at a time and the context is kept warm for a short window,
- * so a multi-store search visits each store's profile once instead of booting a
- * browser per store. Images, media and fonts are aborted at the route level — the
- * single largest CPU and memory lever on a 2-core box.
+ * Chrome is started as a plain subprocess and then attached to over CDP, rather than
+ * launched through the driver. This is not a stylistic choice — it is the difference
+ * between reaching a store and not:
+ *
+ *   store        driver-launched      spawned + CDP attach
+ *   magalu       Akamai denial        3.5 MB, 168 prices
+ *   netshoes     Access Denied        1.3 MB,  30 prices
+ *   casasbahia   empty result set     615 KB,  91 prices
+ *   centauro     403                  1.0 MB, 155 prices
+ *
+ * Same machine, same residential IP, same Chrome binary, same cold profile — measured
+ * back to back. `launchPersistentContext` adds a set of flags (`--enable-automation`,
+ * `--remote-debugging-pipe`, blink automation toggles) that Akamai reads directly, and
+ * no amount of adapter cleverness gets past them. Started the way a desktop launcher
+ * starts it, the same browser is served normally.
+ *
+ * So: no automation flags, no `--no-sandbox`, no `--disable-gpu` — every one of those
+ * is a fingerprint, and the WAFs check. Images are disabled through Chrome's own
+ * setting instead of route interception, which keeps the CPU saving (the single largest
+ * lever on a 2-core box) without enabling the CDP Fetch domain to get it.
+ *
+ * Only one browser is open at a time and it is kept warm for a short window, so a
+ * multi-store search visits each store's profile once instead of booting Chrome per
+ * store.
  *
  * patchright is a stealth-patched Playwright; it is loaded lazily so that packages
  * importing types from here do not pay for the driver.
  */
 
-const BLOCKED_RESOURCES = new Set(['image', 'media', 'font'])
+/**
+ * Cookies that carry a WAF's verdict about this browser: Cloudflare, Akamai, DataDome,
+ * PerimeterX, Imperva, Kasada. None of them is a login — clearing them costs a challenge
+ * round trip, keeping a poisoned one costs the store entirely.
+ */
+const CHALLENGE_COOKIES = [
+  /^cf_clearance$/i,
+  /^__cf_bm$/i,
+  /^_cfuvid$/i,
+  /^_abck$/i,
+  /^bm_(sz|sv|s|mi)$/i,
+  /^ak_bmsc$/i,
+  /^datadome$/i,
+  /^_px(3|hd|vid|_)?/i,
+  /^incap_ses/i,
+  /^visid_incap/i,
+  /^nlbi_/i,
+  /^reese84$/i,
+  /^KP_UIDz/i,
+]
 
+export function isChallengeCookie(name: string): boolean {
+  return CHALLENGE_COOKIES.some((re) => re.test(name))
+}
+
+/**
+ * What a desktop launcher passes, plus a debugging port and the memory cap this box
+ * needs. Nothing here announces automation.
+ *
+ * `--blink-settings=imagesEnabled=false` replaces the old route-level image blocking:
+ * same CPU saving, no CDP Fetch domain, and it survives attaching over CDP where a
+ * per-context route handler would have to be re-registered.
+ */
 const CHROME_ARGS = [
-  '--no-sandbox',
-  '--disable-dev-shm-usage',
-  '--disable-gpu',
-  '--disable-extensions',
-  '--disable-background-networking',
-  '--disable-features=site-per-process,IsolateOrigins',
+  '--no-first-run',
+  '--no-default-browser-check',
+  '--disable-features=Translate,MediaRouter',
+  '--blink-settings=imagesEnabled=false',
   '--js-flags=--max-old-space-size=384',
   '--window-size=1366,900',
   '--mute-audio',
+  '--lang=pt-BR',
 ]
 
 export interface BrowserOptions {
@@ -48,7 +99,100 @@ interface OpenContext {
   storeId: StoreId
   // Typed as unknown-ish on purpose: the driver types are only available at runtime.
   context: any
+  browser: any
+  child: ChildProcess
   closeTimer: NodeJS.Timeout | null
+}
+
+/**
+ * Start Chrome as a plain subprocess on a free debugging port.
+ *
+ * Headless is passed as `--headless=new` rather than through the driver, and stays the
+ * exception: a headless Chrome is detectable however it is started, which is why the
+ * worker runs headed under Xvfb in the container.
+ */
+async function spawnChrome(opts: {
+  chromePath?: string
+  userDataDir: string
+  headless: boolean
+  extraArgs?: string[]
+}): Promise<{ child: ChildProcess; port: number }> {
+  const port = await freePort()
+  const extra = opts.extraArgs ?? []
+  // Later flags win in Chrome, but a duplicate --window-size is still noise; drop the
+  // default when a caller overrides it.
+  const overridden = new Set(extra.map((a) => a.split('=')[0]))
+  const args = [
+    `--remote-debugging-port=${port}`,
+    `--user-data-dir=${opts.userDataDir}`,
+    ...CHROME_ARGS.filter((a) => !overridden.has(a.split('=')[0] ?? a)),
+    ...extra,
+    ...(opts.headless ? ['--headless=new'] : []),
+    'about:blank',
+  ]
+
+  const child = spawn(opts.chromePath ?? 'google-chrome', args, {
+    stdio: 'ignore',
+    // pt-BR clock without a driver-injected timezone override, which is itself a tell.
+    env: { ...process.env, TZ: 'America/Sao_Paulo', LANG: 'pt_BR.UTF-8' },
+  })
+  child.unref?.()
+  return { child, port }
+}
+
+/** Ask the OS for a port instead of guessing, so two stores never collide. */
+async function freePort(): Promise<number> {
+  const { createServer } = await import('node:net')
+  return new Promise((resolve, reject) => {
+    const server = createServer()
+    server.on('error', reject)
+    server.listen(0, '127.0.0.1', () => {
+      const address = server.address()
+      const port = typeof address === 'object' && address !== null ? address.port : 0
+      server.close(() => (port === 0 ? reject(new Error('no free port')) : resolve(port)))
+    })
+  })
+}
+
+/**
+ * Wait for Chrome to exit, then kill it if it will not.
+ *
+ * A profile directory is single-writer. Leaving one Chrome behind does not cost a
+ * process, it costs the store: every later launch against that profile aborts with
+ * "The profile appears to be in use by another Google Chrome process".
+ */
+async function waitForExit(child: ChildProcess, timeoutMs: number): Promise<void> {
+  if (child.exitCode !== null || child.signalCode !== null) return
+
+  await new Promise<void>((resolve) => {
+    const done = (): void => {
+      clearTimeout(timer)
+      resolve()
+    }
+    const timer = setTimeout(() => {
+      child.off('exit', done)
+      child.kill('SIGKILL')
+      resolve()
+    }, timeoutMs)
+    timer.unref?.()
+    child.once('exit', done)
+  })
+}
+
+/** Chrome opens the port a beat after the process starts; poll rather than sleep-and-hope. */
+async function connectWithRetry(chromium: any, port: number, attempts = 60): Promise<any> {
+  let last: unknown = null
+  for (let i = 0; i < attempts; i += 1) {
+    try {
+      return await chromium.connectOverCDP(`http://127.0.0.1:${port}`)
+    } catch (err) {
+      last = err
+      await new Promise((r) => setTimeout(r, 250))
+    }
+  }
+  throw new Error(
+    `chrome never opened its debugging port on ${port}: ${last instanceof Error ? last.message : String(last)}`,
+  )
 }
 
 export class BrowserPool {
@@ -87,6 +231,47 @@ export class BrowserPool {
     return this.driver
   }
 
+  /**
+   * Open a store's profile in a spawned Chrome and attach to it.
+   *
+   * The single place a browser is started. Every caller — search, quarantine, the
+   * hand-driven login window — goes through here, so no path can quietly reintroduce
+   * the driver launcher and its automation flags.
+   */
+  private async openProfile(
+    storeId: StoreId,
+    opts: { headless: boolean; extraArgs?: string[] },
+  ): Promise<{ context: any; browser: any; child: ChildProcess }> {
+    const chromium = await this.loadDriver()
+    const userDataDir = join(this.opts.profilesDir, storeId)
+    await mkdir(userDataDir, { recursive: true })
+
+    const { child, port } = await spawnChrome({
+      chromePath: this.opts.chromePath,
+      userDataDir,
+      headless: opts.headless,
+      extraArgs: opts.extraArgs,
+    })
+
+    let browser: any
+    try {
+      browser = await connectWithRetry(chromium, port)
+    } catch (err) {
+      child.kill('SIGKILL')
+      throw err
+    }
+
+    // An attached browser already owns its default context; there is nothing to create.
+    const context = browser.contexts()[0]
+    if (context === undefined) {
+      await browser.close().catch(() => undefined)
+      await waitForExit(child, 5_000)
+      throw new Error(`chrome for ${storeId} exposed no browser context`)
+    }
+
+    return { context, browser, child }
+  }
+
   /** Ensure the persistent context for this store is the live one. */
   private async contextFor(storeId: StoreId): Promise<any> {
     if (this.open?.storeId === storeId) {
@@ -99,37 +284,12 @@ export class BrowserPool {
 
     await this.closeOpen()
 
-    const chromium = await this.loadDriver()
-    const userDataDir = join(this.opts.profilesDir, storeId)
-    await mkdir(userDataDir, { recursive: true })
-
-    const headless = this.opts.headless ?? true
-    const context = await chromium.launchPersistentContext(userDataDir, {
-      headless,
-      // A headed browser reporting a fixed viewport that disagrees with its real window
-      // is itself a signal. Observed: OLX behind Cloudflare 403s with a forced viewport
-      // and passes with `null`, which uses the actual window size.
-      viewport: headless ? { width: 1366, height: 900 } : null,
-      locale: 'pt-BR',
-      timezoneId: 'America/Sao_Paulo',
-      args: CHROME_ARGS,
-      ...(this.opts.chromePath ? { executablePath: this.opts.chromePath } : {}),
+    const { context, browser, child } = await this.openProfile(storeId, {
+      headless: this.opts.headless ?? true,
     })
     context.setDefaultNavigationTimeout(this.navTimeoutMs)
-    await context.route('**/*', async (route: any) => {
-      try {
-        if (BLOCKED_RESOURCES.has(route.request().resourceType())) await route.abort()
-        else await route.continue()
-      } catch {
-        try {
-          await route.continue()
-        } catch {
-          /* route already handled */
-        }
-      }
-    })
 
-    this.open = { storeId, context, closeTimer: null }
+    this.open = { storeId, context, browser, child, closeTimer: null }
     return context
   }
 
@@ -150,15 +310,59 @@ export class BrowserPool {
     this.open = null
     if (current === null) return
     if (current.closeTimer) clearTimeout(current.closeTimer)
+
+    // Disconnecting the CDP client does not stop the browser we spawned. Ask Chrome to
+    // exit so it flushes the profile, then make sure it actually did: a leaked Chrome
+    // holds a lock on the store's profile and every later fetch for that store fails
+    // with "profile appears to be in use".
     try {
-      await current.context.close()
+      await current.browser.close()
     } catch {
       /* already gone */
     }
+    await waitForExit(current.child, 5_000)
   }
 
   async close(): Promise<void> {
     await this.closeOpen()
+  }
+
+  /**
+   * Drop the bot-management cookies a store planted, so the next attempt starts clean.
+   *
+   * A persistent profile is what makes this stack look like a returning human, and it is
+   * also how a block becomes permanent: Cloudflare flags the profile once and every later
+   * visit replays the flag. Measured on this box — same launch config, same machine, same
+   * residential IP — the app's Centauro profile returned 403 with 26 stored cookies while
+   * an empty profile returned 200. Hand-driven Chrome always worked because it was never
+   * the flagged profile.
+   *
+   * Only WAF cookies go. Wiping the profile would unblock the store and log the user out
+   * of it, and a seeded marketplace session costs a headful login to replace.
+   */
+  async quarantine(storeId: StoreId): Promise<number> {
+    let cleared = 0
+    try {
+      // Goes through the normal path: one way to open a profile, and the profile lock
+      // is respected rather than raced.
+      const context = await this.contextFor(storeId)
+      const before = (await context.cookies()) as Array<{ name: string }>
+      const keep = before.filter((c) => !isChallengeCookie(c.name))
+      cleared = before.length - keep.length
+      if (cleared > 0) {
+        await context.clearCookies()
+        if (keep.length > 0) await context.addCookies(keep as never)
+      }
+      await this.jar.save(storeId, (await context.cookies()) as never)
+    } catch {
+      /* non-fatal: a profile we cannot open is one the next fetch will recreate */
+    } finally {
+      // Do not leave the cleaned profile warm — the point is that the next fetch is a
+      // fresh approach to the store.
+      await this.closeOpen()
+    }
+
+    return cleared
   }
 
   /** Load a search page and capture its rendered markup. */
@@ -347,23 +551,16 @@ export class BrowserPool {
     const timeoutMs = opts.timeoutMs ?? 15 * 60 * 1000
     const pollMs = opts.pollMs ?? 1_000
 
-    const chromium = await this.loadDriver()
     await this.closeOpen()
 
-    const userDataDir = join(this.opts.profilesDir, store.id)
-    await mkdir(userDataDir, { recursive: true })
-
-    const context = await chromium.launchPersistentContext(userDataDir, {
+    // Images on: the user has to see the page to solve whatever is on it.
+    const { context, browser, child } = await this.openProfile(store.id, {
       headless: false,
-      viewport: null,
-      locale: 'pt-BR',
-      timezoneId: 'America/Sao_Paulo',
-      args: [
-        ...CHROME_ARGS.filter((a) => !a.startsWith('--window-size')),
+      extraArgs: [
         '--window-size=1280,900',
         '--window-position=80,60',
+        '--blink-settings=imagesEnabled=true',
       ],
-      ...(this.opts.chromePath ? { executablePath: this.opts.chromePath } : {}),
     })
 
     try {
@@ -393,7 +590,8 @@ export class BrowserPool {
         detail: `tempo esgotado depois de ${Math.round(timeoutMs / 60000)} minutos`,
       }
     } finally {
-      await context.close().catch(() => undefined)
+      await browser.close().catch(() => undefined)
+      await waitForExit(child, 5_000)
     }
   }
 
@@ -462,18 +660,11 @@ export class BrowserPool {
     store: StoreAdapter,
     waitForEnter: () => Promise<void>,
   ): Promise<boolean | null> {
-    const chromium = await this.loadDriver()
     await this.closeOpen()
-    const userDataDir = join(this.opts.profilesDir, store.id)
-    await mkdir(userDataDir, { recursive: true })
 
-    const context = await chromium.launchPersistentContext(userDataDir, {
+    const { context, browser, child } = await this.openProfile(store.id, {
       headless: false,
-      viewport: null,
-      locale: 'pt-BR',
-      timezoneId: 'America/Sao_Paulo',
-      args: CHROME_ARGS.filter((a) => !a.startsWith('--window-size')),
-      ...(this.opts.chromePath ? { executablePath: this.opts.chromePath } : {}),
+      extraArgs: ['--blink-settings=imagesEnabled=true'],
     })
     try {
       const page = context.pages()[0] ?? (await context.newPage())
@@ -486,7 +677,8 @@ export class BrowserPool {
         .then(() => true)
         .catch(() => false)
     } finally {
-      await context.close().catch(() => undefined)
+      await browser.close().catch(() => undefined)
+      await waitForExit(child, 5_000)
     }
   }
 }
