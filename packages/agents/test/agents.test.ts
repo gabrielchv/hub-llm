@@ -54,7 +54,7 @@ function product(over: Partial<Product> = {}): Product {
 
 /** Replays a scripted sequence of model turns. */
 class StubProvider implements Provider {
-  readonly name = 'anthropic' as const
+  readonly name = 'deepseek' as const
   calls: CompletionRequest[] = []
 
   constructor(private readonly script: Array<{ tool?: { name: string; input: Record<string, unknown> }; text?: string }>) {}
@@ -79,7 +79,7 @@ class StubProvider implements Provider {
       text: this.script.find((s) => s.text !== undefined)?.text ?? '',
       toolCalls,
       stopReason: 'end_turn',
-      provider: 'anthropic',
+      provider: 'deepseek',
       model: 'stub',
       usage: { inputTokens: 10, outputTokens: 20 },
     }
@@ -237,7 +237,7 @@ describe('runAgent', () => {
       cep: '11500-000',
       deepseekBaseUrl: 'https://api.deepseek.com/v1',
       deepseekModel: 'deepseek-chat',
-      agentModel: 'claude-opus-5',
+      agentModel: 'deepseek-chat',
     })
 
     const run = await runAgent({
@@ -247,7 +247,7 @@ describe('runAgent', () => {
       llm,
     })
     expect(run.stopReason).toBe('no_credentials')
-    expect(run.text).toMatch(/ANTHROPIC_API_KEY/)
+    expect(run.text).toMatch(/DEEPSEEK_API_KEY/)
   })
 
   it('only exposes the tools its definition allows', async () => {

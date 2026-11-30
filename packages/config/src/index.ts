@@ -37,11 +37,19 @@ const configSchema = z.object({
   deepseekApiKey: z.string().optional(),
   deepseekBaseUrl: z.string().default('https://api.deepseek.com/v1'),
   deepseekModel: z.string().default('deepseek-chat'),
-  /** Model used by every agent unless its definition overrides it. */
-  agentModel: z.string().default('claude-opus-5'),
+  /**
+   * Model used by every agent unless its definition overrides it. Agents route to
+   * DeepSeek (see packages/llm), so an unset AGENT_MODEL follows the DeepSeek model
+   * rather than defaulting to a model on a provider nothing is pointed at.
+   */
+  agentModel: z.string().optional(),
 })
 
-export type Config = z.infer<typeof configSchema>
+/**
+ * `agentModel` is optional in the schema but never optional to a caller: loadConfig
+ * resolves it to the DeepSeek model when AGENT_MODEL is unset.
+ */
+export type Config = Omit<z.infer<typeof configSchema>, 'agentModel'> & { agentModel: string }
 
 function envBool(value: string | undefined, fallback: boolean): boolean {
   if (value === undefined) return fallback
@@ -88,7 +96,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     throw new Error(`invalid configuration:\n${issues}`)
   }
 
-  cached = parsed.data
+  // Resolved after validation so AGENT_MODEL stays a plain override and the fallback
+  // lives in one place instead of at every call site that reads agentModel.
+  cached = { ...parsed.data, agentModel: parsed.data.agentModel ?? parsed.data.deepseekModel }
   return cached
 }
 

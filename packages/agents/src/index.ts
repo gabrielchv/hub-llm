@@ -162,7 +162,7 @@ export interface AgentRun extends CompletionResult {
 /**
  * Run one agent turn.
  *
- * A missing Anthropic key is reported as a plain message rather than an exception: the
+ * A missing model key is reported as a plain message rather than an exception: the
  * agents are an addition to the product, and search must keep working without them.
  */
 export async function runAgent(args: RunAgentArgs): Promise<AgentRun> {
@@ -185,7 +185,7 @@ export async function runAgent(args: RunAgentArgs): Promise<AgentRun> {
         text: `${err.message}`,
         toolCalls: [],
         stopReason: 'no_credentials',
-        provider: 'anthropic',
+        provider: err.provider,
         model: 'none',
         usage: { inputTokens: 0, outputTokens: 0 },
         agentId: args.agent.id,

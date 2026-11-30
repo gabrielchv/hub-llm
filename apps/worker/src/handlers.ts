@@ -182,6 +182,17 @@ export async function runStoreFetch(
     repo.cachePut(cacheKey, store.id, result.parse.products, config.resultTtlMs)
   }
 
+  // A block is sticky: the WAF cookie it planted is replayed on every later visit, so
+  // the store stays 403 until the profile is cleaned even though the block itself has
+  // long expired. Clear it here rather than on the next attempt, so the cooldown the
+  // pacer is already serving doubles as the wait before a clean retry.
+  if (result.parse.verdict.reason === 'blocked' || result.parse.verdict.reason === 'challenge') {
+    const cleared = await browser.quarantine(store.id)
+    if (cleared > 0) {
+      console.log(`${store.id}: cleared ${cleared} challenge cookie(s) after a ${result.parse.verdict.reason}`)
+    }
+  }
+
   repo.recordHealth({
     storeId: store.id,
     verdict: result.parse.verdict,

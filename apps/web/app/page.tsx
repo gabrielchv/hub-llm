@@ -36,6 +36,7 @@ interface Offer {
   freeShipping: boolean | null
   totalBrl: number | null
   url: string
+  image: string | null
   seller: string | null
   rating: number | null
   reviewsCount: number | null
@@ -477,14 +478,25 @@ export default function Page() {
             return (
               <article className="panel group" key={group.key}>
                 <header>
-                  <h2>{best.title}</h2>
+                  {/* Plain <img>: the thumbnails are remote store CDNs, and next/image
+                      would need every one of them allow-listed to render at all. */}
+                  {best.image !== null && best.image !== undefined ? (
+                    <img className="thumb" src={best.image} alt="" loading="lazy" decoding="async" />
+                  ) : (
+                    <div className="thumb thumb-empty" aria-hidden="true" />
+                  )}
+                  <div className="headline">
+                    <h2>{best.title}</h2>
+                    <div className="offer-count muted">
+                      {group.offers.length === 1
+                        ? '1 oferta'
+                        : `${group.offers.length} ofertas · ${new Set(group.offers.map((o) => o.storeId)).size} lojas`}
+                    </div>
+                  </div>
                   <span className="total">
                     {group.bestTotalBrl !== null ? brl(group.bestTotalBrl) : brl(best.priceBrl)}
                     {group.shippingUnknown && (
-                      <>
-                        {' '}
-                        <span className="badge unknown">frete a confirmar</span>
-                      </>
+                      <span className="badge unknown">frete a confirmar</span>
                     )}
                   </span>
                 </header>
