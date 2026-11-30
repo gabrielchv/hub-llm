@@ -1,0 +1,163 @@
+================================================================================
+ OPENCODE — HOW TO USE
+ Runs on DeepSeek V4. Config lives in ~/Documents/code-llm, symlinked into
+ ~/.config/opencode. Edit it there; it is a git repo.
+================================================================================
+
+START
+-----
+  opencode                    open the TUI in the current directory
+  opencode .                  same thing, explicit
+  opencode -c                 continue the last session
+  opencode run "question"     one-shot, no TUI, prints the answer
+  opencode run -c "more"      one-shot, continuing the last session
+
+  Ctrl+C twice to quit. /help inside the TUI lists keybinds.
+
+  START A NEW SESSION PER TASK. It is cheaper and smarter than continuing an
+  old one. A fresh session reuses the cached prefix; a stale one carries
+  hundreds of thousands of tokens of noise.
+
+
+THE LOOP — how work actually gets done
+--------------------------------------
+  1. /grill <idea>            hard interview, one question at a time, on pro.
+                              Ends by writing .opencode/plans/<slug>.md
+  2. /plan <idea or plan>     turns it into numbered file-level tasks, on pro
+  3. /implement <plan path>   flash executes it, one builder per file,
+                              verifier at the end
+  4. /review                  severity-tagged findings on the diff
+  5. /ship "scope"            conventional commit from the real diff. No push.
+
+  Skip steps freely. For a one-line fix just type the fix. The loop is for
+  anything you would regret getting wrong.
+
+
+ALL COMMANDS
+------------
+  /grill <thing>        stress-test a plan or decision      (pro)
+  /plan <thing>         file-level implementation plan      (pro)
+  /implement <path>     execute a plan file
+  /verify               build, typecheck, lint, tests
+  /review [path]        review the diff, or a path
+  /ship [scope]         commit. Never pushes.
+  /new-agent <desc>     scaffold a new subagent
+  /new-skill <desc>     scaffold a SKILL.md in ~/.claude/skills
+  /graphify [args]      build the knowledge graph, wire it in as MCP
+  /scout <question>     research a library, cited, primary sources
+  /docs <url> <q>       fetch a page, answer, save a reusable note
+  /pro <question>       run ONE turn on deepseek-v4-pro
+  /flash <question>     run ONE turn on deepseek-v4-flash
+  /cost                 spend and cache-hit ratio
+
+  Built in: /models  /sessions  /compact  /undo  /redo  /share  /init
+
+
+AGENTS — type @name to call one directly
+-----------------------------------------
+  @investigator   where is X, what calls Y, map this directory
+  @builder        bounded 1-2 file edit. No shell, on purpose.
+  @reviewer       findings on a diff or file
+  @verifier       runs the tests, reports pass/fail, never fixes
+  @scout          external library research with URLs
+
+  Primary agents (switch with Tab, or --agent NAME):
+  build        default, does everything
+  plan         pro, designs, cannot edit source
+  grill        pro, interviews, cannot edit source
+  agent-smith  writes new agents
+
+  opencode run --agent grill "should I use redis or postgres for this queue"
+
+
+MODELS — flash by default, pro on purpose
+------------------------------------------
+  flash   $0.14/M in  $0.28/M out   the default. Fast, literal, cheap.
+  pro     $0.435/M in $0.87/M out   3x. Already wired into grill and plan.
+
+  Reach for pro when: a bug survived two honest attempts on flash, or an
+  architecture call is expensive to reverse. /pro <question> does one turn.
+
+
+WHY IT IS CHEAP — the one number that matters
+----------------------------------------------
+  A cached input token costs 1/50th of a fresh one. Caching happens
+  automatically when the START of the prompt is byte-identical to last time.
+
+  So: long stable instructions are nearly free. Churn is what costs money.
+  /cost shows the hit rate. Under 50% means something is rewriting the top
+  of your context every turn.
+
+  Practical consequence: do not edit ~/Documents/code-llm/AGENTS.md casually.
+  Every edit invalidates the cache once for every project.
+
+
+CONTEXT — set up already, worth knowing
+----------------------------------------
+  Auto-compaction fires at 180K tokens on flash, 300K on pro. That is not the
+  default; the default was 616K, which is well past where the model stops
+  being sharp.
+
+  Pruning is on: old tool outputs are dropped, the last 40K protected. This
+  usually keeps sessions under the limit so full summarization never happens.
+
+  The TUI shows context usage. When it climbs, prefer a new session over
+  /compact — repeated compaction compounds loss.
+
+
+HABITS THAT PAY
+---------------
+  - Write decisions to files, not just chat. .opencode/plans/ survives
+    compaction; the conversation does not.
+  - Delegate. @investigator burns tokens in its own window and hands you back
+    three lines.
+  - Split work by FILE when running builders in parallel. Two builders on one
+    file collide.
+  - Always end a change set with /verify. An unverified edit is not done.
+  - Paste an error, do not describe it.
+
+
+WHEN SOMETHING BLOCKS YOU
+-------------------------
+  "Refused: recursive grep with no file filter..."
+      That is the guardrail plugin, on purpose. The message contains the
+      command you should have run. Use it.
+
+  A permission prompt on rm -rf, git push, git reset --hard, git clean
+      Deliberate. Everything else runs without asking.
+
+  Session summaries look wrong after compaction
+      Delete ~/Documents/code-llm/agent/compaction.md and restart. Nothing
+      else depends on it.
+
+
+FILES
+-----
+  ~/Documents/code-llm/          the config, a git repo
+    opencode.json                models, context limits, permissions
+    AGENTS.md                    global rules (the cached prefix)
+    agent/                       agent definitions
+    command/                     slash commands
+    plugin/                      guardrail + telemetry
+    scripts/link.sh              re-run after adding any file above
+
+  ~/.claude/skills/              skills, shared with Claude Code
+  ~/.local/share/opencode/       sessions and the API key. Not in git.
+  .opencode/plans/               per-project specs and plans
+  .opencode/notes/               per-project saved research
+
+  After adding a new command or agent file: run scripts/link.sh, then restart
+  opencode.
+
+
+TROUBLESHOOTING
+---------------
+  opencode agent list            14 rows: 7 built-in, 7 from this config
+  ls ~/.config/opencode/command  14 commands expected
+  opencode stats                 spend and token breakdown
+  opencode --print-logs run "x"  see what is actually happening
+  opencode --pure                start with no plugins, to isolate a plugin bug
+  opencode upgrade               update
+
+  Config broken? git -C ~/Documents/code-llm checkout .
+================================================================================
