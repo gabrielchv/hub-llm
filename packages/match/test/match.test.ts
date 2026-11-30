@@ -252,4 +252,66 @@ describe('filterByQuery', () => {
     expect(kept).toHaveLength(1)
     expect(hidden).toBe(0)
   })
+
+  it('requires the measurement in the query, not just the noun', () => {
+    // Observed live: "kettlebell 32kg" returned 4 kg, 6 kg and 8 kg kettlebells. Every one
+    // shares "kettlebell" with the query, and the number is the entire question.
+    const { kept, hidden } = filterByQuery(
+      [
+        item('Kettlebell Pintado 32kg Musculação Crossfit Condicionamento'),
+        item('Kettlebell Emborrachado - 4kg - Preto'),
+        item('Kettlebell 6kg em Polietileno de Alta Densidade'),
+        item('Kettlebell emborrachado 20kg'),
+      ],
+      'kettlebell 32kg',
+    )
+    expect(kept.map((k) => k.title)).toEqual([
+      'Kettlebell Pintado 32kg Musculação Crossfit Condicionamento',
+    ])
+    expect(hidden).toBe(3)
+  })
+
+  it('matches a measurement however the listing spaces or spells it', () => {
+    const { kept } = filterByQuery(
+      [
+        item('Kettlebell 32 Kg Ferro Fundido'),
+        item('Kettlebell de 32 quilos'),
+        item('Kettlebell 32kg emborrachado'),
+        item('Kettlebell 16kg'),
+      ],
+      'kettlebell 32kg',
+    )
+    expect(kept).toHaveLength(3)
+  })
+
+  it('drops classifieds advertising a rate instead of a price', () => {
+    // These sort to the very top: R$ 7,00 is a correct parse of a per-kilo rate.
+    const { kept, hidden } = filterByQuery(
+      [
+        item('Kettlebell e itens fitness R$7 o quilo'),
+        item('KETTLEBELL PINTADO FERRO FUNDIDO PRETO R$ 12 o KG'),
+        item('Kettlebell 32kg Pintado'),
+      ],
+      'kettlebell 32kg',
+    )
+    expect(kept.map((k) => k.title)).toEqual(['Kettlebell 32kg Pintado'])
+    expect(hidden).toBe(2)
+  })
+
+  it('keeps a weak answer rather than none when the spec matches nothing', () => {
+    const { kept, hidden } = filterByQuery(
+      [item('Kettlebell 4kg'), item('Kettlebell 6kg')],
+      'kettlebell 32kg',
+    )
+    expect(kept).toHaveLength(2)
+    expect(hidden).toBe(0)
+  })
+
+  it('still drops unit-priced ads when the spec rule has to relax', () => {
+    const { kept } = filterByQuery(
+      [item('Kettlebell 4kg'), item('Kettlebell fitness R$ 12 o quilo')],
+      'kettlebell 32kg',
+    )
+    expect(kept.map((k) => k.title)).toEqual(['Kettlebell 4kg'])
+  })
 })

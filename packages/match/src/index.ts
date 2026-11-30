@@ -1,4 +1,4 @@
-import { normalizeTitle, type Product } from '@hub/schema'
+import { isUnitPricedTitle, normalizeTitle, specTokens, type Product } from '@hub/schema'
 
 /**
  * Cross-store matching and ranking.
@@ -209,24 +209,47 @@ export function groupProducts(products: Product[]): ProductGroup[] {
  * the thing anyone searched for. Keeping them is faithful to the store and useless to the
  * shopper, so they are hidden from results while remaining stored.
  *
- * Lenient by construction: a listing survives if it shares any meaningful token with the
- * query, so "Tênis Vans Old Skool" survives a search for "vans half cab" and only wholly
- * unrelated items are removed. If the rule would empty the list it is abandoned — showing
- * a weak answer beats showing none.
+ * Lenient on words, strict on measurements. A listing survives if it shares any meaningful
+ * word with the query, so "Tênis Vans Old Skool" survives a search for "vans half cab" and
+ * only wholly unrelated items are removed. But a measurement in the query — "kettlebell
+ * 32kg" — is the entire question: every listing must carry it. Word overlap alone answered
+ * that query with 4 kg, 6 kg and 8 kg kettlebells, each one a correct parse of a product
+ * nobody asked for, and being lenient about the number is what let them through.
+ *
+ * Unit-priced classifieds are dropped outright. "Kettlebell pintado R$ 12 o KG" is a rate,
+ * not a price; sorted cheapest-first it takes the top of the page.
+ *
+ * If a rule would empty the list it is abandoned — showing a weak answer beats showing
+ * none. The two rules relax independently, so a bad spec match cannot resurrect the
+ * unit-priced ads.
  */
 export function filterByQuery<T extends { title: string }>(
   items: T[],
   query: string,
 ): { kept: T[]; hidden: number } {
-  const tokens = significantTokens(query)
-  if (tokens.length === 0 || items.length === 0) return { kept: items, hidden: 0 }
+  if (items.length === 0) return { kept: items, hidden: 0 }
 
-  const kept = items.filter((item) => {
+  const priced = items.filter((item) => !isUnitPricedTitle(item.title))
+  const afterPrice = priced.length === 0 ? items : priced
+
+  const tokens = significantTokens(query)
+  const specs = specTokens(query)
+  if (tokens.length === 0 && specs.length === 0) {
+    return { kept: afterPrice, hidden: items.length - afterPrice.length }
+  }
+
+  const kept = afterPrice.filter((item) => {
+    // Every spec in the query must appear, whatever the listing spells it like.
+    if (specs.length > 0) {
+      const itemSpecs = new Set(specTokens(item.title))
+      if (!specs.every((s) => itemSpecs.has(s))) return false
+    }
+    if (tokens.length === 0) return true
     const title = normalizeTitle(item.title)
     return tokens.some((token) => title.includes(token))
   })
 
-  if (kept.length === 0) return { kept: items, hidden: 0 }
+  if (kept.length === 0) return { kept: afterPrice, hidden: items.length - afterPrice.length }
   return { kept, hidden: items.length - kept.length }
 }
 

@@ -61,6 +61,73 @@ export function normalizeTitle(title: string): string {
 }
 
 /**
+ * Unit aliases, mapped to one canonical spelling so "32kg", "32 Kg" and "32 quilos"
+ * are the same spec. Only units that actually distinguish one product from another
+ * belong here — a spec token is treated as *required* when matching, so a unit that
+ * appears decoratively would wrongly hide good listings.
+ */
+const UNIT_ALIASES: Record<string, string> = {
+  kg: 'kg', kgs: 'kg', quilo: 'kg', quilos: 'kg', kilo: 'kg', kilos: 'kg',
+  g: 'g', gr: 'g', grama: 'g', gramas: 'g',
+  mg: 'mg',
+  ml: 'ml',
+  l: 'l', lt: 'l', litro: 'l', litros: 'l',
+  tb: 'tb', gb: 'gb', mb: 'mb',
+  w: 'w', kw: 'kw', v: 'v', ah: 'ah', mah: 'mah',
+  cm: 'cm', mm: 'mm', m: 'm', pol: 'pol', polegada: 'pol', polegadas: 'pol',
+  lb: 'lb', lbs: 'lb',
+}
+
+/**
+ * Measurements in a string, canonicalised to `<number><unit>`: "Kettlebell 32 Kg"
+ * and "kettlebell 32kg" both yield `["32kg"]`.
+ *
+ * This exists because token-overlap matching cannot tell "kettlebell 32kg" from
+ * "kettlebell 4kg" — both share the word that carries no information. The number is
+ * the whole query. Decimals are normalised on the comma too ("1,5 l" -> "1.5l"), so a
+ * pt-BR listing and a query written either way agree.
+ */
+export function specTokens(text: string): string[] {
+  const flat = text
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    // Keep the decimal separator; everything else becomes a gap.
+    .replace(/[^a-z0-9.,]+/g, ' ')
+
+  const out = new Set<string>()
+  // Number, optional space, unit word. The unit must end at a word boundary so
+  // "32kg" matches but the "40" in a part number like "xt40a" does not.
+  const re = /(\d+(?:[.,]\d+)?)\s*([a-z]+)\b/g
+  let m: RegExpExecArray | null
+  while ((m = re.exec(flat)) !== null) {
+    const unit = UNIT_ALIASES[m[2] ?? '']
+    if (unit === undefined) continue
+    const amount = (m[1] ?? '').replace(',', '.').replace(/\.0+$/, '')
+    out.add(`${amount}${unit}`)
+  }
+  return [...out]
+}
+
+/**
+ * Does this title advertise a rate rather than the price of the item?
+ *
+ * OLX classifieds are full of "Kettlebell pintado R$ 12 o KG" and "itens fitness R$7
+ * o quilo". The price element on those cards really does read R$ 12,00, so parseBrl
+ * is right and the listing is still wrong: sorted by price they land at the top of
+ * every result set, which is exactly where a wrong number does the most damage.
+ */
+export function isUnitPricedTitle(title: string): boolean {
+  const flat = title
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+  return /(r\$\s*)?\d+(?:[.,]\d+)?\s*(o|por|a|\/)\s*(quilo|kilo|kg|unidade|metro|litro|pe(c|ç)a)\b/.test(
+    flat,
+  )
+}
+
+/**
  * Manufacturer part numbers look like VN0A38IPQA6, SM-A546E, XT2321-1 — a run
  * mixing letters and digits, at least 5 characters, not a pure measurement.
  * Used as the strongest deterministic cross-store match signal.
