@@ -1,12 +1,16 @@
 import { STORE_IDS, type StoreId } from '@hub/schema'
 import type { StoreAdapter } from './types.js'
+import { aliexpress } from './stores/aliexpress.js'
 import { amazon } from './stores/amazon.js'
 import { americanas } from './stores/americanas.js'
+import { casasbahia } from './stores/casasbahia.js'
 import { centauro } from './stores/centauro.js'
 import { enjoei } from './stores/enjoei.js'
 import { kabum } from './stores/kabum.js'
+import { magalu } from './stores/magalu.js'
 import { mercadolivre } from './stores/mercadolivre.js'
 import { olx } from './stores/olx.js'
+import { shopee } from './stores/shopee.js'
 
 /**
  * Implemented store adapters.
@@ -17,13 +21,17 @@ import { olx } from './stores/olx.js'
  * that applies to a store whose parser breaks.
  */
 export const REGISTRY: Record<string, StoreAdapter> = {
+  [aliexpress.id]: aliexpress,
   [amazon.id]: amazon,
   [americanas.id]: americanas,
+  [casasbahia.id]: casasbahia,
   [centauro.id]: centauro,
   [enjoei.id]: enjoei,
   [kabum.id]: kabum,
+  [magalu.id]: magalu,
   [mercadolivre.id]: mercadolivre,
   [olx.id]: olx,
+  [shopee.id]: shopee,
 }
 
 export function allStores(): StoreAdapter[] {
